@@ -9,5 +9,7 @@ materials:
 
   - { title: "Carb Metabolism, Part 1 — Glycolysis & Its Regulation", kind: recording, chapters: [biochem-9], href: "https://youtu.be/LiMploEInBk" }
   - { title: "Carb Metabolism, Part 2 — PDH Complex & the TCA Cycle", kind: recording, chapters: [biochem-10], href: "https://youtu.be/9DphHczr0dE" }
+  - { title: "Carb Metabolism, Part 3 — The ETC & Oxidative Phosphorylation", kind: recording, chapters: [biochem-10], href: "https://youtu.be/kg4mEri0-x4" }
+  - { title: "Carb Metabolism, Part 4 — Glycogen, Fructose & Galactose", kind: recording, chapters: [biochem-9], href: "https://youtu.be/pdhixmwIQ8I" }
   - { kind: slides, chapters: [biochem-9], href: "/powerpoints/Mcats BCH 9-10.pdf" }
   - { kind: slides, chapters: [biochem-10], href: "/powerpoints/ETC and Oxidative phosphorylation.pdf" }
