@@ -3,5 +3,9 @@ type: physics
 date: 2026-12-02
 time: "5:00 PM"
 end: "9:00 PM"
-location: White Hall 231
-covers: [phys-5, phys-6, phys-3]
+location: No in-person meeting, problem sets instead
+summary: "There is no in-person seminar tonight so everyone can focus on finals. Work through the Thermodynamics and Atomic and Nuclear Phenomena problem sets on your own. Each has worked answers at the back."
+covers: [phys-3, phys-9]
+materials:
+  - { title: "Thermodynamics problem set, with answers", kind: questions, chapters: [phys-3], href: "/handouts/Phys3_Thermodynamics_ProblemSet_TheMCATS.pdf" }
+  - { title: "Atomic and Nuclear Phenomena problem set, with answers", kind: questions, chapters: [phys-9], href: "/handouts/Phys9_AtomicNuclear_ProblemSet_TheMCATS.pdf" }
