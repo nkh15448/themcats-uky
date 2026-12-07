@@ -39,6 +39,9 @@ if (demo) {
   });
   people = [
     ...people,
+    fake('Alex Example', 'mcatalyst', { year: 'Junior', majors: 'Chemistry' }),
+    fake('Robin Example', 'mcatalyst'),
+    fake('Jesse Example', 'mcatalyst', { year: 'Senior', majors: 'Physics & Mathematics' }),
     fake('Jordan Example', 'seminars', { year: 'Senior', majors: 'Neuroscience' }),
     fake('Riley Example', 'seminars', { year: 'Junior', majors: 'Chemistry & Spanish' }),
     fake('Sam Example', 'seminars'),
@@ -72,7 +75,11 @@ const byTeam = teams.map((t, i) => {
 const unassigned = people.filter((p) => !p.exec && !p.team);
 
 const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? id;
-const alsoNote = (p: Person) => (p.also?.length ? `Also on the ${p.also.map(teamName).join(' and ')} team` : undefined);
+const alsoNote = (p: Person) => {
+  const also = p.also?.length ? `lso on the ${p.also.map(teamName).join(' and ')} team` : '';
+  if (p.exec && p.lead && p.team) return `Leads the ${teamName(p.team)} team${also && `, a${also}`}`;
+  return also ? `A${also}` : undefined;
+};
 const leadLabel = (p: Person) => ['Lead', p.role !== 'Officer' && p.role].filter(Boolean).join(' · ');
 const moreRows = (p: Person) =>
   [
@@ -126,8 +133,7 @@ const moreRows = (p: Person) =>
       <div class="exec-copy">
         <h2 class="block-title display">Running the club</h2>
         <p class="block-body">
-          Our president and vice president look after the club as a whole. Each team below has its own lead, who runs that team day
-          to day.
+          Our president and vice president look after the club as a whole. Each team below has a lead who runs it day to day.
         </p>
       </div>
       {exec.map((p) => <PersonCard person={p} label={p.role} note={alsoNote(p)} eager />)}
@@ -139,7 +145,7 @@ const moreRows = (p: Person) =>
     <div class="section-head"><p class="label" id="teams-title">Teams</p><p class="label">{teams.length} teams</p></div>
     <div class="teams">
       {byTeam.map((t) => (
-        <section class="team" id={t.id} aria-labelledby={`${t.id}-name`} data-reveal>
+        <section class:list={['team', { featured: t.featured }]} id={t.id} aria-labelledby={`${t.id}-name`} data-reveal>
           <header class="team-head">
             <p class="team-n mono"><span>{t.n}</span><span>{t.size ? plural(t.size) : 'Open'}</span></p>
             <h2 class="team-name display" id={`${t.id}-name`}>{t.name}</h2>
@@ -147,7 +153,27 @@ const moreRows = (p: Person) =>
           </header>
 
           <div class="team-leads">
-            {t.leads.map((p) => <PersonCard person={p} label={leadLabel(p)} note={alsoNote(p)} />)}
+            {t.leads.map((p) =>
+              p.exec ? (
+                // Their full card is already at the top of the page, so this links up to it.
+                <a class="lead-row" href={`#${p.id}`}>
+                  <span class="thumb lead-thumb" aria-hidden="true">
+                    {p.photos[0] ? (
+                      <Image src={p.photos[0]} alt="" widths={[240, 360]} sizes="120px" loading="lazy" />
+                    ) : (
+                      <span class="thumb-i display">{initials(p.name)}</span>
+                    )}
+                  </span>
+                  <span class="lead-text">
+                    <span class="lead-role mono">{leadLabel(p)}</span>
+                    <span class="lead-name display">{p.name}</span>
+                    <span class="lead-up mono">See full card <span aria-hidden="true">↑</span></span>
+                  </span>
+                </a>
+              ) : (
+                <PersonCard person={p} label={leadLabel(p)} note={alsoNote(p)} />
+              )
+            )}
             {t.leads.length === 0 && (
               <div class="seat">
                 <a class="seat-print" href="#join" aria-label={`Join the ${t.name} team`}>
@@ -207,6 +233,14 @@ const moreRows = (p: Person) =>
               </>
             )}
           </div>
+
+          {t.featured && t.leads.length > 0 && t.roles.length > 0 && (
+            <div class="team-open">
+              <p class="label">Open on this team</p>
+              {t.roles.map((r) => <p class="open-role"><span class="display">{r.name}</span><span>{r.line}</span></p>)}
+              <a class="arrow-link" href="#join">How to join <span aria-hidden="true">↓</span></a>
+            </div>
+          )}
 
           <div class="team-also">
             {t.also.length > 0 && (
@@ -477,6 +511,79 @@ const moreRows = (p: Person) =>
     transition: color 0.2s;
   }
   .also a:hover {
+    color: var(--fg);
+  }
+
+  /* ── The featured team: a full-width row, name on the left, people on the right ── */
+  .team.featured {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-columns: subgrid;
+    grid-template-rows: auto;
+  }
+  .featured > * {
+    grid-column: 2 / -1;
+  }
+  .featured .team-head {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+  }
+  .lead-row {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+    gap: 1.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .lead-row .lead-thumb {
+    width: 120px;
+    aspect-ratio: 4 / 5;
+    padding: 5px;
+  }
+  .lead-row:hover .thumb :global(img) {
+    filter: none;
+  }
+  .lead-text {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .lead-role {
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .lead-name {
+    font-size: clamp(2rem, 3vw, 2.6rem);
+    text-transform: none;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .lead-up {
+    font-size: 0.62rem;
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+  .lead-row:hover .lead-up {
+    color: var(--fg);
+  }
+  .team-open {
+    display: grid;
+    gap: 0.6rem;
+    justify-items: start;
+    margin-top: 1.5rem;
+  }
+  .open-role {
+    display: grid;
+    gap: 0.2rem;
+    font-size: 1.2rem;
+    line-height: 1.3;
+    color: var(--fg-dim);
+  }
+  .open-role .display {
+    font-size: 1.5rem;
+    text-transform: none;
+    letter-spacing: -0.005em;
+    line-height: 1.05;
     color: var(--fg);
   }
 
@@ -811,6 +918,11 @@ const moreRows = (p: Person) =>
     .teams,
     .ta-grid {
       grid-template-columns: 1fr;
+    }
+    .featured > *,
+    .featured .team-head {
+      grid-column: 1;
+      grid-row: auto;
     }
     .mast-exec {
       grid-template-columns: 1fr;

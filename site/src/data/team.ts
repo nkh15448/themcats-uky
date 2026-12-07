@@ -7,11 +7,13 @@
 //    exec: true      President and Vice President, shown above the teams
 //    team: 'media'   the team someone works on (ids are in `teams` below)
 //    lead: true      the person who leads that team
+//                    (the President or VP can also have team + lead, but only on the
+//                    featured team, since their full card is already at the top)
 //    also: [...]     other teams they help on without leading, shown as a note
 //  Someone with no team and no exec shows under "Officers" at the bottom.
 // ─────────────────────────────────────────────────────────────
 
-export type TeamId = 'seminars' | 'peer-mentors' | 'operations' | 'funds' | 'media' | 'outreach';
+export type TeamId = 'mcatalyst' | 'seminars' | 'peer-mentors' | 'operations' | 'funds' | 'media' | 'outreach';
 
 export type Team = {
   id: TeamId;
@@ -19,16 +21,19 @@ export type Team = {
   /** One line on what the team does. */
   line: string;
   /** Which roles on the /help questionnaire belong to this team. */
-  hires?: 'Seminars' | 'Tutoring' | 'Media' | 'Outreach';
+  hires?: 'Content' | 'Seminars' | 'Tutoring' | 'Media' | 'Outreach';
+  /** Gets the full-width row above the other teams. Keep it on one team, listed first. */
+  featured?: boolean;
 };
 
 // The order here is the order on the page.
 export const teams: Team[] = [
-  { id: 'seminars', name: 'Seminars', line: 'Plans and teaches our weekly MCAT seminars.', hires: 'Seminars' },
-  { id: 'peer-mentors', name: 'Peer Mentors', line: 'Helps students one-on-one with MCAT content and studying.', hires: 'Tutoring' },
-  { id: 'operations', name: 'Operations', line: 'Keeps the club running, from the scholarship cycle to meeting notes and weekly updates.' },
+  { id: 'mcatalyst', name: 'MCatalyst', line: 'Builds our free MCAT study app. They write the practice questions, explanations and figures, and check each one before students see it.', hires: 'Content', featured: true },
+  { id: 'peer-mentors', name: 'Peer Mentors', line: 'Coaches students one-on-one on study plans, resources and practice tests. Also runs our MCAT registration scholarship and supports the students who receive it.', hires: 'Tutoring' },
+  { id: 'seminars', name: 'Seminars', line: 'Plans our lectures and teaches MCAT content live.', hires: 'Seminars' },
+  { id: 'operations', name: 'Operations', line: 'Keeps the club organized, from meeting notes to weekly updates.' },
   { id: 'funds', name: 'Funds', line: 'Handles our grants, budget and donations.' },
-  { id: 'media', name: 'Media', line: 'Makes our videos and graphics.', hires: 'Media' },
+  { id: 'media', name: 'Media', line: 'Makes our videos, graphics and stickers.', hires: 'Media' },
   { id: 'outreach', name: 'Outreach', line: 'Runs our social media and gets the word out on campus.', hires: 'Outreach' },
 ];
 
@@ -68,6 +73,8 @@ export const leadership: Member[] = [
     name: 'Anmol Nayak',
     role: 'Vice President',
     exec: true,
+    team: 'mcatalyst',
+    lead: true,
     also: ['seminars'],
     year: 'Senior',
     majors: 'Biochemistry, Biology, Neuroscience & Music',
