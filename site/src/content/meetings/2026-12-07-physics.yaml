@@ -4,5 +4,8 @@ date: 2026-12-07
 time: "6:00 PM"
 end: "9:00 PM"
 location: No in-person meeting, problem sets instead
-summary: "There is no in-person seminar so everyone can focus on finals. Problem sets for these chapters will be posted here and in the GroupMe."
+summary: "There is no in-person seminar so everyone can focus on finals. Work through the Kinematics and Dynamics and Work and Energy problem sets on your own. Each has worked answers at the back."
 covers: [phys-1, phys-2]
+materials:
+  - { title: "Kinematics and Dynamics problem set, with answers", kind: questions, chapters: [phys-1], href: "/handouts/Phys1_KinematicsDynamics_ProblemSet_TheMCATS.pdf" }
+  - { title: "Work and Energy problem set, with answers", kind: questions, chapters: [phys-2], href: "/handouts/Phys2_WorkEnergy_ProblemSet_TheMCATS.pdf" }
