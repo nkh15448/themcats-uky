@@ -4,5 +4,8 @@ date: 2026-12-09
 time: "5:00 PM"
 end: "9:00 PM"
 location: No in-person meeting, problem sets instead
-summary: "There is no in-person seminar so everyone can focus on finals. Problem sets for these chapters will be posted here and in the GroupMe."
+summary: "There is no in-person seminar so everyone can focus on finals. Work through the Waves and Sound and Light and Optics problem sets on your own. Each has worked answers at the back."
 covers: [phys-7, phys-8]
+materials:
+  - { title: "Waves and Sound problem set, with answers", kind: questions, chapters: [phys-7], href: "/handouts/Phys7_WavesSound_ProblemSet_TheMCATS.pdf" }
+  - { title: "Light and Optics problem set, with answers", kind: questions, chapters: [phys-8], href: "/handouts/Phys8_LightOptics_ProblemSet_TheMCATS.pdf" }
