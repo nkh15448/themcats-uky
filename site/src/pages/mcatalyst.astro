@@ -35,7 +35,7 @@ const path = [
 const steps = [
   {
     title: 'Take the chapter’s check',
-    body: 'About twelve questions, one for each thing the chapter expects you to know. Most are short answer, typed in your own words, because picking an answer out of four isn’t the same as knowing it.',
+    body: 'One question for each thing the chapter expects you to know. Most are short answer, typed in your own words, because picking an answer out of four isn’t the same as knowing it.',
   },
   {
     title: 'Grade it honestly',
@@ -63,14 +63,24 @@ const mapEdges = [[0, 1], [1, 2], [2, 3], [0, 4], [1, 5], [2, 5], [2, 6], [3, 6]
 // The periodic table's outline, for the exam tools card: [row, first column, last column].
 const tableRows = [[0, 0, 0], [0, 17, 17], [1, 0, 1], [1, 12, 17], [2, 0, 1], [2, 12, 17], [3, 0, 17], [4, 0, 17], [5, 0, 17], [6, 0, 17]];
 
-const faq = [
+const faq: { q: string; a: string; khan?: string }[] = [
   { q: 'Is it really free?', a: 'Yes. The M-CATS is a free club and MCatalyst is part of it. There’s nothing to buy and no account to make.' },
   {
     q: 'Does it replace UWorld?',
     a: 'No. Use MCatalyst while you learn the content, and a passage bank like UWorld once it’s solid. Checking each chapter first means that when you get to practice passages, you already know whether the content is there.',
   },
-  { q: 'Which chapters have checks?', a: 'The Kaplan biology, biochemistry, general chemistry and organic chemistry chapters the club teaches, once officers have approved their questions. Physics and Math and Psych/Soc will come later. The list under “What’s live” is always current.' },
-  { q: 'Do I have to come to seminars?', a: 'No, but the checks follow the seminars, so it works best alongside them: come to the seminar, then take that chapter’s check.' },
+  // `khan`: a sentence about Psych/Soc, which follows Khan Academy instead of a Kaplan book. It shows
+  // only once status.json lists a Khan book, so the page never mentions a book that isn't in the app.
+  {
+    q: 'Which chapters have checks?',
+    a: 'Chapters of the Kaplan books the club teaches (biology, biochemistry, general chemistry, organic chemistry, and physics and math), once officers have approved their questions. The list under “What’s live” is always current.',
+    khan: 'Psych/Soc follows Khan Academy’s MCAT course instead of a Kaplan book, so each of its checks covers a few Khan lessons in order and links to them.',
+  },
+  {
+    q: 'Do I have to come to seminars?',
+    a: 'No, but the Kaplan checks follow the seminars, so they work best alongside them. Come to the seminar, then take that chapter’s check.',
+    khan: 'Psych/Soc has no seminars. Watch a chapter’s Khan Academy lessons, then take its check.',
+  },
   { q: 'Does it work on my phone?', a: 'It’s a desktop app, for Mac and Windows.' },
   { q: 'I found a mistake. What do I do?', a: 'Use “Report a problem” under the question. It goes straight to the officers, and we fix it.' },
 ];
@@ -320,7 +330,7 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
               ))}
             </svg>
             <h3>The map</h3>
-            <p>Every Kaplan chapter the club teaches, coloured by where you stand: not taken, review again or solid. Or see the same chapters as a mind map.</p>
+            <p>Every chapter with a check, book by book, coloured by where you stand: not taken, review again or solid. Or see the same chapters as a mind map.</p>
           </li>
           <li class="card c-links" data-reveal>
             <svg class="art" viewBox="0 0 420 110" aria-hidden="true">
@@ -413,7 +423,7 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
 
         <div class="board" data-board data-state="loading" data-src={STATUS}>
           <div class="tally">
-            <p class="t-big"><b data-n-live>0</b><span>of <span data-n-all>48</span> chapters have a check</span></p>
+            <p class="t-big"><b data-n-live>0</b><span>of <span data-n-all>60</span> chapters have a check</span></p>
             <p class="t-sub" data-n-q></p>
           </div>
           <div class="meter"><i data-meter></i><span data-pct></span></div>
@@ -422,13 +432,13 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
             <ul data-latest-list></ul>
           </div>
           <div class="books" data-books>
-            {['Biology', 'Biochemistry', 'General Chemistry', 'Organic Chemistry'].map((b) => (
+            {/* While status.json loads: the five Kaplan books, 12 chapters each. A Khan book, if there is one, joins when it arrives. */}
+            {['Biology', 'Biochemistry', 'General Chemistry', 'Organic Chemistry', 'Physics and Math'].map((b) => (
               <div class="book skeleton"><p class="book-h">{b}</p><ul>{Array.from({ length: 12 }, () => <li></li>)}</ul></div>
             ))}
           </div>
           <p class="fail" data-fail hidden>Couldn’t load the list just now. Everything that’s live is in the app.</p>
         </div>
-        <p class="later"><span>Later</span>Checks for Physics and Math and for Psych/Soc will come after these four.</p>
       </div>
     </section>
 
@@ -491,7 +501,7 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
             {faq.map((f) => (
               <details>
                 <summary><span>{f.q}</span><span class="plus" aria-hidden="true"></span></summary>
-                <p>{f.a}</p>
+                <p>{f.a}{f.khan && <span data-khan hidden> {f.khan}</span>}</p>
               </details>
             ))}
           </div>
@@ -670,7 +680,8 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
   });
 
   // ── What's live: status.json from the content releases bucket.
-  interface Chapter { code: string; book: string; bookName: string; number: number; title: string; questions: number; since: string | null; updated: string | null }
+  // `source: 'khan'` marks a book that follows Khan Academy's MCAT course (Psych/Soc), with each chapter's `unit`.
+  interface Chapter { code: string; book: string; bookName: string; number: number; title: string; source?: 'khan'; unit?: string; questions: number; since: string | null; updated: string | null }
   interface Status { updated: string; connections: number; chapters: Chapter[] }
   const board = document.querySelector<HTMLElement>('[data-board]')!;
   const $ = <T extends HTMLElement>(sel: string) => board.querySelector<T>(sel)!;
@@ -707,19 +718,24 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
     const books = new Map<string, Chapter[]>();
     s.chapters.forEach((c) => books.set(c.bookName, [...(books.get(c.bookName) ?? []), c]));
     $('[data-books]').replaceChildren(...[...books].map(([name, chs]) => {
-      const box = el('div', 'book');
+      const khan = chs[0].source === 'khan';
+      const box = el('div', khan ? 'book khan' : 'book');
       const head = el('p', 'book-h', name);
       head.append(el('span', '', `${chs.filter((c) => c.questions).length}/${chs.length}`));
+      box.append(head);
+      if (khan) box.append(el('p', 'book-note', 'Follows Khan Academy’s MCAT course in order, not a Kaplan book'));
       const ul = el('ul', '');
       ul.append(...chs.map((c) => {
         const li = el('li', c.questions ? 'on' : '');
         li.append(el('span', 'box'), el('span', 'c-n', c.number), el('span', 'c-t', c.title), el('span', 'c-q', c.questions || ''));
-        li.title = c.questions ? `${c.questions} questions, live since ${day(c.since!)}` : 'Not live yet';
+        li.title = (c.questions ? `${c.questions} questions, live since ${day(c.since!)}` : 'Not live yet') + (c.unit ? ` · Khan Academy: ${c.unit}` : '');
         return li;
       }));
-      box.append(head, ul);
+      box.append(ul);
       return box;
     }));
+    // The FAQ's Psych/Soc sentences, once there's a Khan book to talk about.
+    if (s.chapters.some((c) => c.source === 'khan')) document.querySelectorAll<HTMLElement>('[data-khan]').forEach((n) => (n.hidden = false));
     board.dataset.state = 'ready';
   }
   // The meter fills, and the count runs up, once the board is on screen.
@@ -2267,9 +2283,11 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
     color: rgba(244, 240, 230, 0.6);
     white-space: nowrap;
   }
+  /* Three books a row: six books (five Kaplan, one Khan) fill two rows, then three at 2 a row. The
+     Khan book comes last, so its 15 chapters run on past the others at the bottom, not into a gap. */
   .books {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.6rem clamp(1rem, 2.4vw, 2rem);
     margin-top: 2.2rem;
   }
@@ -2291,6 +2309,14 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
     font-weight: 400;
     font-size: 0.75rem;
     letter-spacing: 0.08em;
+    color: var(--on-dim);
+  }
+  .books :global(.book-note) {
+    margin: -0.05rem 0 0.35rem;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
     color: var(--on-dim);
   }
   .books :global(ul) {
@@ -2358,26 +2384,6 @@ const spark = 'M0,-9.5 Q0,0 9.5,0 Q0,0 0,9.5 Q0,0 -9.5,0 Q0,0 0,-9.5Z';
   .fail {
     padding: 1.2rem 0;
     color: var(--on-dim);
-  }
-  .later {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.4rem 0.9rem;
-    margin-top: 2rem;
-    padding-top: 1.1rem;
-    border-top: 1px solid var(--line);
-    color: var(--on-dim);
-  }
-  .later span {
-    padding: 0.15em 0.7em;
-    border: 1.5px solid var(--on);
-    border-radius: 99px;
-    font-family: var(--mono);
-    font-size: 0.66rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--on);
   }
 
   /* ── Install ───────────────────────────────────────────────── */
