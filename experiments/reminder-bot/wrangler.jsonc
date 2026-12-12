@@ -1,0 +1,15 @@
+{
+  "name": "mcats-reminder-bot",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "APP_ID": "1581336311879704728",
+    "PUBLIC_KEY": "233cbec92c7e051c69e4df504e9bc628de291e7891c8ede5f4374c3d3d21fbc5",
+    "GUILD_ID": "1581335584427745282",
+    "TEST_MODE": "1"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "mcats-reminders", "database_id": "ff176549-afce-4ed0-b1ba-1b19ecea7137" }
+  ]
+}
