@@ -29,16 +29,17 @@ export async function mapPage(env, key, now) {
   const names = Object.fromEntries(list.flatMap((t) => crew(t).map((p) => [p.id, p.name])));
   // shortcut: a lead's name is only known if they're on a listed task, store names in members if leads go missing
   const leads = Object.fromEntries((await all(env, 'SELECT * FROM leads')).map((l) => [l.team, names[l.lead]]));
-  const known = teamsIn(s), teams = [...known, ...(list.some((t) => !known.includes(t.team)) ? ['Other'] : [])];
+  // A team whose tag is gone (renamed or merged) keeps its branch until its last task closes.
+  const of = (t) => t.team ?? 'Other', teams = [...new Set([...teamsIn(s), ...list.map(of).sort()])];
   const open = list.filter((t) => t.status !== 'done'), late = open.filter((t) => isLate(t, now)).length;
 
   // Each team goes on whichever side of the middle is shorter so far.
   const sides = [[], []], tall = [0, 0];
   teams.forEach((name, k) => {
-    const mine = list.filter((t) => (known.includes(t.team) ? t.team : 'Other') === name), n = mine.filter((t) => t.status !== 'done').length;
+    const mine = list.filter((t) => of(t) === name), n = mine.filter((t) => t.status !== 'done').length;
     const side = tall[1] <= tall[0] ? 1 : 0;
     tall[side] += mine.length + 1.5;
-    sides[side].push(`<li class="branch" style="order:${k}"><div class="team"><b class="on">${esc(name)}</b><small>${leads[name] ? `Lead ${esc(leads[name])} · ` : ''}${n ? `${n} open` : 'nothing open'}</small></div>
+    sides[side].push(`<li class="branch" style="order:${k};--c:var(--c${k % 5})"><div class="team"><b class="on">${esc(name)}</b><small>${leads[name] ? `Lead ${esc(leads[name])} · ` : ''}${n ? `${n} open` : 'nothing open'}</small></div>
 ${mine.length ? `<ul class="tasks">${mine.map((t) => task(env, t, now)).join('')}</ul>` : ''}</li>`);
   });
 
@@ -52,9 +53,11 @@ ${mine.length ? `<ul class="tasks">${mine.map((t) => task(env, t, now)).join('')
 @font-face { font-family: 'Plex Mono'; src: url('/fonts/plex-mono.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 /* the site's dark theme, and its paper-and-ink light theme */
 :root { color-scheme: dark; --bg: #0d0d0c; --fg: #eeebe4; --dim: #b9b5ad; --muted: #85817a; --ink: rgba(238, 235, 228, .42); --late: #ff7a66; --grain: .16; --speck: 1;
-  --ca-r: rgba(255, 30, 70, .9); --ca-b: rgba(30, 140, 255, .95); --select: #a08cf6; }
+  --ca-r: rgba(255, 30, 70, .9); --ca-b: rgba(30, 140, 255, .95); --select: #a08cf6;
+  --c0: #f3d3a0; --c1: #9cc1ea; --c2: #e58fc4; --c3: #a08cf6; --c4: #6f86f2; } /* a colour per team, from the site's palette */
 @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fbf6ee; --fg: #241b3a; --dim: #4a4060; --muted: #675c70; --ink: rgba(36, 27, 58, .45); --late: #c2331f; --grain: .07; --speck: 0;
-  --ca-r: rgba(232, 40, 90, .5); --ca-b: rgba(40, 120, 240, .55); --select: #6a4fd0; } }
+  --ca-r: rgba(232, 40, 90, .5); --ca-b: rgba(40, 120, 240, .55); --select: #6a4fd0;
+  --c0: #c98a2e; --c1: #3f7cc0; --c2: #c4508e; --c3: #6a4fd0; --c4: #4a62d8; } }
 * { box-sizing: border-box; }
 html { font-size: 93.75%; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; padding: clamp(1.25rem, 4vw, 3.5rem); min-height: 100vh; background: var(--bg); color: var(--fg); font: 400 1.2rem/1.45 'Cormorant', Georgia, serif; -webkit-font-smoothing: antialiased; }
@@ -72,12 +75,12 @@ em { display: block; font: italic 400 1.05rem/1.2 'Cormorant', Georgia, serif; l
 
 .map { position: relative; display: flex; align-items: center; justify-content: center; gap: 4.5rem; margin-top: 3.5rem; }
 .wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: var(--ink); stroke-linecap: round; }
-.wires .late { stroke: var(--late); } .wires .done { opacity: .45; }
+.wires path { opacity: .7; } .wires .late { stroke: var(--late) !important; opacity: 1; } .wires .done { opacity: .3; }
 .root { flex: none; width: 7.5rem; } .lion { display: block; width: 100%; height: auto; stroke-width: .5; overflow: visible; }
 .side { flex: 1; display: flex; flex-direction: column; gap: 2.6rem; } .left { align-items: flex-end; text-align: right; }
 .branch { display: flex; align-items: center; gap: 3rem; } .left .branch { flex-direction: row-reverse; }
-.on { display: block; border-bottom: 1px solid var(--ink); } /* the line a branch arrives on */
-.team { flex: none; } .team b { padding-bottom: .3rem; border-bottom-width: 1.5px; font-size: 1.75rem; line-height: 1; font-variation-settings: 'opsz' 72; }
+.on { display: block; border-bottom: 1px solid color-mix(in srgb, var(--c, var(--ink)) 70%, transparent); } /* the line a branch arrives on */
+.team { flex: none; } .team b { color: var(--c); padding-bottom: .3rem; border-bottom-width: 1.5px; font-size: 1.75rem; line-height: 1; font-variation-settings: 'opsz' 72; }
 .team small, .task small { margin-top: .4rem; }
 .tasks { display: flex; flex-direction: column; gap: 1.15rem; } .left .tasks { align-items: flex-end; }
 .task { display: block; max-width: 15.5rem; } .task b { padding-bottom: .25rem; font-weight: 600; font-size: 1.22rem; line-height: 1.18; text-wrap: balance; transition: border-color .2s; }
@@ -114,8 +117,8 @@ function draw() {
   const m = map.getBoundingClientRect(), r = root.getBoundingClientRect();
   // from (x1, y1) into the near end of the line under "to"
   const wire = (x1, y1, to, right, w, cls) => {
-    const b = to.getBoundingClientRect(), x2 = (right ? b.left : b.right) - m.left, y2 = b.bottom - m.top - w / 2, mid = (x1 + x2) / 2;
-    return '<path pathLength="1" class="' + cls + '" stroke-width="' + w + '" d="M' + x1 + ' ' + y1 + 'C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>';
+    const b = to.getBoundingClientRect(), c = to.closest('.branch').style.getPropertyValue('--c'), x2 = (right ? b.left : b.right) - m.left, y2 = b.bottom - m.top - w / 2, mid = (x1 + x2) / 2;
+    return '<path pathLength="1" class="' + cls + '" style="stroke:' + c + '" stroke-width="' + w + '" d="M' + x1 + ' ' + y1 + 'C' + mid + ' ' + y1 + ' ' + mid + ' ' + y2 + ' ' + x2 + ' ' + y2 + '"/>';
   };
   wires.innerHTML = [...map.querySelectorAll('.branch')].map((br) => {
     const team = br.querySelector('.team .on'), t = team.getBoundingClientRect(), right = t.left > r.left;
