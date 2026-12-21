@@ -105,7 +105,7 @@ async function setup(env, i, o) {
     else {
       forum = await discord(env, 'POST', `/guilds/${env.GUILD_ID}/channels`, {
         name: 'task-posts', type: 15, default_auto_archive_duration: 10080,
-        available_tags: [...new Set(Object.values(STATUS)), ...TEAMS].map((name) => ({ name })),
+        available_tags: [...new Set(Object.values(STATUS)), 'Checking', ...TEAMS].map((name) => ({ name })),
       });
     }
     const tags = Object.fromEntries(forum.available_tags.map((t) => [t.name, t.id]));

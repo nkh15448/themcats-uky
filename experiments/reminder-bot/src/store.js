@@ -15,7 +15,7 @@ export const STATUS = { todo: 'To do', doing: 'Doing', waiting: 'Waiting', check
 export const OPEN = `status IN ('todo', 'doing', 'waiting', 'check')`;
 export const isOpen = (t) => !['done', 'cancelled', 'missed'].includes(t.status);
 // shortcut: tags that aren't teams are listed by hand; add any new one here
-const NOT_TEAMS = ['Guide'];
+const NOT_TEAMS = ['Guide', 'Checking'];
 export const teamsIn = (s) => Object.keys(JSON.parse(s.tags ?? '{}')).filter((n) => !Object.values(STATUS).includes(n) && !NOT_TEAMS.includes(n));
 
 export async function change(env, t, fields) {
@@ -68,7 +68,8 @@ export function card(t) {
 }
 export const tagsFor = (t, s) => {
   const tags = JSON.parse(s.tags ?? '{}');
-  return [tags[t.team], tags[STATUS[t.status]]].filter(Boolean);
+  // Being checked gets its own tag if the forum has one, else it shares Waiting
+  return [tags[t.team], tags[t.status === 'check' && tags.Checking ? 'Checking' : STATUS[t.status]]].filter(Boolean);
 };
 
 const COLS = ['id', 'thread', 'card', 'title', 'details', 'name', 'owner', 'owner_name', 'people', 'solo', 'repeat', 'creator', 'checker', 'team',

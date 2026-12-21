@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/index.js';
 import { tick } from '../src/tick.js';
 import { at, dayNum, isLate, nextDue, parseWhen, readTitle, say } from '../src/logic.js';
+import { tagsFor, teamsIn } from '../src/store.js';
 
 const NOW = Date.parse('2026-12-07T15:00:00-05:00'); // a Monday
 const snow = (ms) => String((BigInt(ms) - 1420070400000n) << 22n);
@@ -127,7 +128,7 @@ test('rejects anything not signed by Discord', async (t) => {
 test('setup can make the forum, with every tag', async (t) => {
   const b = await setup(t);
   await b.slash('boss', 'setup', { exec: 'E' });
-  assert.equal(Object.keys(JSON.parse(b.db.prepare(`SELECT value FROM settings WHERE key = 'tags'`).get().value)).length, 11);
+  assert.equal(Object.keys(JSON.parse(b.db.prepare(`SELECT value FROM settings WHERE key = 'tags'`).get().value)).length, 12);
 });
 
 test('a task becomes a tagged post, and buttons keep it organized', async (t) => {
@@ -267,6 +268,8 @@ test('fixed dates get a week’s notice and cannot move', async (t) => {
 
 test('a checker confirms before it closes', async (t) => {
   const b = await setup(t), { id } = await b.add({}, 'boss', '0:nihal');
+  assert.deepEqual(tagsFor({ team: 'Funds', status: 'check' }, { tags: JSON.stringify({ ...TAGS, Checking: '9' }) }), ['5', '9']);
+  assert.ok(!teamsIn({ tags: JSON.stringify({ ...TAGS, Checking: '9' }) }).includes('Checking'));
   assert.deepEqual((await b.press('lara', `done:${id}`)).data.allowed_mentions.users, ['nihal']);
   assert.equal(b.tags(), '5,3');
   says(await b.press('lara', `good:${id}`), /nihal/);
@@ -286,6 +289,7 @@ test('the owner can ask someone to check after the task exists', async (t) => {
   says(await b.fill('lara', `checking:${id}`, { who: ['lara'] }), /isn’t on this task/);
   assert.deepEqual((await b.fill('lara', `checking:${id}`, { who: ['nihal'] })).data.allowed_mentions.users, ['nihal']);
   assert.equal(b.last().waiting_on, 'nihal');
+  assert.equal(b.tags(), '5,3'); // no Checking tag in this forum, so Waiting
   assert.equal(isLate({ ...b.last(), due: 0 }, Date.now()), false); // finished, so not late while it's checked
   says(await b.press('lara', `good:${id}`), /nihal/);
   await b.press('nihal', `good:${id}`);
