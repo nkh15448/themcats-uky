@@ -25,6 +25,15 @@ test('dates', () => {
     'Friday, Dec 11 at 5 PM': 'Fri, Dec 11, 5 PM', '5 p.m. friday': 'Fri, Dec 11, 5 PM', dec11: 'Fri, Dec 11, 9 PM', 'sat 12/26': 'Sat, Dec 26, 9 PM',
     '9 in the morning tomorrow': 'Tue, Dec 8, 9 AM', 'day after tomorrow': 'Wed, Dec 9, 9 PM', 'feburary 3': 'Wed, Feb 3, 9 PM', 'in 2 months': 'Sun, Feb 7, 9 PM' };
   for (const [k, v] of Object.entries(more)) assert.equal(say(parseWhen(k, NOW)), v, k);
+  // without slashes, and times written every which way
+  const loose = { '12 26': 'Sat, Dec 26, 9 PM', '12 26 5pm': 'Sat, Dec 26, 5 PM', '1226': 'Sat, Dec 26, 9 PM', '12262026': 'Sat, Dec 26, 9 PM',
+    '12.26': 'Sat, Dec 26, 9 PM', '12_26': 'Sat, Dec 26, 9 PM', 'december 26 2026': 'Sat, Dec 26, 9 PM', '12-26-2026': 'Sat, Dec 26, 9 PM',
+    'tuesday 12 22': 'Tue, Dec 22, 9 PM', 'dec twenty sixth': 'Sat, Dec 26, 9 PM', 'the 26': 'Sat, Dec 26, 9 PM', '26': 'Sat, Dec 26, 9 PM',
+    '530pm': 'Mon, Dec 7, 5:30 PM', '5 30 pm': 'Mon, Dec 7, 5:30 PM', '5.30': 'Mon, Dec 7, 5:30 PM', '1700': 'Mon, Dec 7, 5 PM',
+    '17h': 'Mon, Dec 7, 5 PM', '5ish': 'Mon, Dec 7, 5 PM', "5 o'clock": 'Mon, Dec 7, 5 PM', '9P': 'Mon, Dec 7, 9 PM', '12 noon': 'Tue, Dec 8, 12 PM',
+    'friday 5': 'Fri, Dec 11, 5 PM', 'friday 5 30': 'Fri, Dec 11, 5:30 PM', 'tomorrow 10': 'Tue, Dec 8, 10 PM', 'half past 5': 'Mon, Dec 7, 5:30 PM',
+    'quarter to 5': 'Mon, Dec 7, 4:45 PM', 'dec 26 5 30': 'Sat, Dec 26, 5:30 PM', '1130am friday': 'Fri, Dec 11, 11:30 AM', 'jan 5, 2027 at 3': 'Tue, Jan 5, 3 PM' };
+  for (const [k, v] of Object.entries(loose)) assert.equal(say(parseWhen(k, NOW)), v, k);
   assert.equal(new Date(at(dayNum(Date.parse('2027-03-14T12:00:00Z')), 9)).toISOString(), '2027-03-14T13:00:00.000Z');
   const r = readTitle('Dec 9 (5 PM) - Jordan Lee - Send my info - again', NOW);
   assert.deepEqual([say(r.due), r.owner, r.title], ['Wed, Dec 9, 5 PM', 'Jordan Lee', 'Send my info - again']);
