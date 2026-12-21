@@ -343,7 +343,8 @@ test('a post Discord hid for being quiet is still open, unless it says Done', as
 });
 
 test('handmade posts are picked up, or asked about once', async (t) => {
-  const b = await setup(t), old = snow(NOW - 3e5), odd = snow(NOW - 4e5), fresh = snow(NOW);
+  const b = await setup(t), old = snow(NOW + 3e5), odd = snow(NOW + 2e5), fresh = snow(NOW + 7e5);
+  t.mock.timers.tick(6e5);
   const mk = (id, name, mentions) => b.threads.set(id, { id, parent_id: 'F', name, applied_tags: ['5', '1'], owner_id: 'boss', messages: [{ id, author: { id: 'boss' }, mentions }] });
   mk(old, 'Dec 9 - Lara - Send budget', [{ id: 'lara', username: 'lara' }]);
   mk(odd, 'budget stuff', []);
@@ -520,4 +521,15 @@ test('president: stays out of it unless there is no lead, or a fixed date is at 
 test('titles written name-first still work', () => {
   const r = readTitle('Lara - 12/20 (5 PM) - Finish the budget sheet', NOW);
   assert.deepEqual([say(r.due), r.owner, r.title], ['Sun, Dec 20, 5 PM', 'Lara', 'Finish the budget sheet']);
+});
+
+test('posts from before setup are left alone until someone runs /task in one', async (t) => {
+  const b = await setup(t), before = snow(NOW - 864e5);
+  b.threads.set(before, { id: before, parent_id: 'F', name: 'Sohan Parsi (12/20) - Complete sample problem set', applied_tags: ['1'], owner_id: 'boss', messages: [{ id: before, author: { id: 'boss' }, mentions: [] }] });
+  await b.skip(1);
+  assert.deepEqual(b.st.sent, []);
+  const f = await b.call({ type: 2, member: { user: { id: 'boss' }, permissions: '32' }, channel_id: before, channel: { id: before, parent_id: 'F', type: 11 }, data: { name: 'task', options: [] } });
+  assert.equal(f.data.custom_id, `new:0::${before}::`);
+  await b.fill('boss', f.data.custom_id, { what: 'Complete sample problem set', who: ['lara'], due: 'friday', team: ['Funds'], details: '' });
+  assert.equal(b.threads.get(before).name, 'Dec 11 - lara - Complete sample problem set');
 });

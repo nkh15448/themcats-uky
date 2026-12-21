@@ -137,6 +137,8 @@ async function adopt(env, s, threads, now, call, left) {
   const known = new Set((await all(env, 'SELECT thread FROM posts UNION SELECT thread FROM seen')).map((r) => r.thread));
   const tags = JSON.parse(s.tags ?? '{}');
   for (const th of threads.values()) {
+    // Posts from before the bot was set up are left alone. /task inside one picks it up.
+    if (SENT_AT(th.id) < +(s.since ?? Infinity)) continue;
     if (known.has(th.id) || (th.flags & 2) || (th.applied_tags ?? []).includes(tags.Done) || left() < 20) continue;
     // Give the person a minute to finish, and don't race a post the bot is making right now
     if (Date.now() - SENT_AT(th.id) < 6e4) continue;
@@ -239,7 +241,7 @@ async function summary(env, s, now, call) {
     ['Due this week', rest.filter((t) => t.status === 'doing' && t.due < now + 7 * DAY)],
   ].filter(([, l]) => l.length).map(([name, l]) => `**${name}**\n${l.slice(0, 7).map(line).join('\n')}${l.length > 7 ? `\nand ${l.length - 7} more` : ''}`);
   if (parts.length || done) {
-    await call(env, 'POST', `/channels/${s.exec}/messages`, msg([`**Tasks for the exec meeting** (${done} finished this week)`, ...parts].join('\n\n')));
+    await call(env, 'POST', `/channels/${s.exec}/messages`, msg([`**This week’s tasks** (${done} finished this week)`, ...parts].join('\n\n')));
   }
   await set(env, 'summary', dayNum(now));
 }

@@ -6,10 +6,10 @@
   "vars": {
     "APP_ID": "1581336311879704728",
     "PUBLIC_KEY": "233cbec92c7e051c69e4df504e9bc628de291e7891c8ede5f4374c3d3d21fbc5",
-    "GUILD_ID": "1581335584427745282",
-    "TEST_MODE": "1"
+    "GUILD_ID": "1566440286530568325",
+    "TEST_MODE": "0"
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "mcats-reminders", "database_id": "ff176549-afce-4ed0-b1ba-1b19ecea7137" }
+    { "binding": "DB", "database_name": "mcats-tasks", "database_id": "f0f8d1bd-6224-4d00-a8cd-6e863c7334c1" }
   ]
 }

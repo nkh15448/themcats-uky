@@ -23,7 +23,10 @@ async function command(env, i, ctx) {
     case 'task': {
       if (!s.forum) return hidden('An admin needs to run `/setup` first.');
       const team = (await one(env, 'SELECT team FROM members WHERE id = ?', me))?.team;
-      return taskForm(`new:${o.fixed ? 1 : 0}:${o.check ?? ''}::${o.repeat ?? ''}:${o.each ? 1 : ''}`, s, { team });
+      // Run inside an existing post, it fills in that post instead of making a new one
+      const here = i.channel?.parent_id === s.forum ? i.channel_id : '';
+      if (here && await one(env, 'SELECT id FROM posts WHERE thread = ?', here)) return hidden('I’m already keeping track of this one.');
+      return taskForm(`new:${o.fixed ? 1 : 0}:${o.check ?? ''}:${here}:${here ? '' : o.repeat ?? ''}:${o.each ? 1 : ''}`, s, { team });
     }
     case 'tasks': return hidden(await listTasks(env, o, me, now));
     case 'away': {
@@ -106,6 +109,7 @@ async function setup(env, i, o) {
     if (!teamsIn({ tags: JSON.stringify(tags) }).length) return await answer(env, i, `<#${forum.id}> needs a tag for each team. Add them, then run this again.`);
     await set(env, 'tags', JSON.stringify(tags));
     await set(env, 'forum', forum.id);
+    if (!(await settings(env)).since) await set(env, 'since', Date.now());
     await set(env, 'exec', o.exec);
     await answer(env, i, `Tasks go in <#${forum.id}> and the Sunday list goes in <#${o.exec}>. Next, set each team’s lead with \`/lead\`.`);
     await register(env, await settings(env));

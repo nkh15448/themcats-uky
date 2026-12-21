@@ -2,7 +2,7 @@ const opt = (type, name, description, required = false, more = {}) => ({ type, n
 const ADMIN = { default_member_permissions: '32' };
 
 export const commands = (test, teams) => [
-  { name: 'task', description: 'Add a task', options: [
+  { name: 'task', description: 'Add a task. Inside an older post, this starts tracking that post', options: [
     opt(3, 'repeat', 'Make it come back on its own', false, { choices: ['weekly', 'every 2 weeks', 'monthly'].map((v) => ({ name: v, value: v })) }),
     opt(5, 'each', 'Everyone you pick has to do their own, like weekly updates'),
     opt(5, 'fixed', 'The date can’t move, like a grant deadline'),

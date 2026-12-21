@@ -14,7 +14,9 @@ export const clockNow = (env, s) => Date.now() + (testing(env) ? +(s.skip ?? 0) 
 export const STATUS = { todo: 'To do', doing: 'Doing', waiting: 'Waiting', check: 'Waiting', done: 'Done' };
 export const OPEN = `status IN ('todo', 'doing', 'waiting', 'check')`;
 export const isOpen = (t) => !['done', 'cancelled', 'missed'].includes(t.status);
-export const teamsIn = (s) => Object.keys(JSON.parse(s.tags ?? '{}')).filter((n) => !Object.values(STATUS).includes(n));
+// shortcut: tags that aren't teams are listed by hand; add any new one here
+const NOT_TEAMS = ['Guide'];
+export const teamsIn = (s) => Object.keys(JSON.parse(s.tags ?? '{}')).filter((n) => !Object.values(STATUS).includes(n) && !NOT_TEAMS.includes(n));
 
 export async function change(env, t, fields) {
   const k = Object.keys(fields);
