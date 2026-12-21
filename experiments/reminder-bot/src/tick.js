@@ -1,6 +1,6 @@
 // Runs every 5 minutes: fixes anything out of date, picks up handmade posts, and sends the day's reminders
 import { button, discord, msg, row } from './discord.js';
-import { AHEAD, DAY, dayNum, dueStage, isLate, local, nextDue, pending, plan, quiet, readTitle, say } from './logic.js';
+import { AHEAD, DAY, dayNum, dueStage, ids, isLate, local, nextDue, pending, plan, quiet, readTitle, say } from './logic.js';
 import { OPEN, STATUS, all, buttons, card, change, clockNow, insert, isOpen, makePost, mention, run, set, setMember, settings, sync, teamsIn, testing, waitFor, withPeople, working } from './store.js';
 import { commands } from './commands.js';
 
@@ -47,7 +47,7 @@ export async function tick(env) {
 
   for (const t of tasks) {
     const th = threads.get(t.thread);
-    if (th && !t.dirty) await tryIt(t.id, () => byHand(env, t, th, tags, s, now));
+    if (th && !t.dirty) await tryIt(t.id, () => byHand(env, t, th, tags, s, now, call));
     if (t.dirty && left > 12) { await tryIt(t.id, () => sync(env, t, s, call)); t.nudge = null; }
   }
   await adopt(env, s, threads, now, call, () => left);
@@ -117,7 +117,7 @@ export async function tick(env) {
 }
 
 // Someone changed the tag or title themselves, the way the guide taught them. Go with it.
-async function byHand(env, t, th, tags, s, now) {
+async function byHand(env, t, th, tags, s, now, call) {
   const has = (k) => tags[STATUS[k]] && (th.applied_tags ?? []).includes(tags[STATUS[k]]);
   if (has('done')) return change(env, t, { status: 'done', closed: now, dirty: 1 });
   if (has('doing') && ['todo', 'waiting'].includes(t.status)) await change(env, t, working(t, now));
@@ -129,6 +129,10 @@ async function byHand(env, t, th, tags, s, now) {
       name: th.name, ...(r && { title: r.title }),
       ...(moved && { due: r.due, moves: t.moves + 1, clock: t.status === 'todo' ? now : r.due, nag: 0, stage: dueStage({ ...t, due: r.due }, now), dirty: 1 }),
     });
+    const lead = moved && (await all(env, 'SELECT lead FROM leads WHERE team = ?', t.team ?? ''))[0]?.lead;
+    if (lead && !ids(t).includes(lead)) {
+      await call(env, 'POST', `/channels/${t.thread}/messages`, msg(`<@${lead}> this was moved to **${say(r.due)}** by editing the title.`, { ping: [lead] }));
+    }
   }
 }
 

@@ -202,12 +202,12 @@ test('one free move, then the lead is brought in and can set the date', async (t
   says(await b.fill('lara', `moved:${id}`, { due: 'whenever', why: '' }), /couldn’t read/);
   assert.equal(b.last().moves, 0);
   const ok = await b.fill('lara', `moved:${id}`, { due: 'in 5 days', why: 'finals @everyone' });
-  assert.deepEqual(ok.data.allowed_mentions, { parse: [], users: ['boss'] });
+  assert.deepEqual(ok.data.allowed_mentions, { parse: [], users: ['boss', 'lee'] });
   says(await b.press('lara', `more:${id}`), /already moved/);
   says(await b.fill('lara', `moved:${id}`, { due: 'in 9 days', why: '' }), /without talking/);
   assert.deepEqual((await b.fill('lara', `shrink:${id}`, { what: 'just the pizza ones' })).data.allowed_mentions.users, ['lee']);
   assert.equal((await b.press('lee', `more:${id}`)).type, 9);
-  assert.deepEqual((await b.fill('lee', `moved:${id}`, { due: 'in 9 days', why: '' })).data.allowed_mentions.users, ['lara']);
+  assert.deepEqual((await b.fill('lee', `moved:${id}`, { due: 'in 9 days', why: '' })).data.allowed_mentions.users, ['lara'], 'a lead moving it is not told about it');
   assert.deepEqual([b.last().status, b.last().moves], ['doing', 1]);
 });
 
@@ -326,6 +326,7 @@ test('changes made by hand are respected', async (t) => {
   b.post().name = 'Dec 18 - Lara - All receipts';
   await tick(b.env);
   assert.deepEqual([b.last().status, say(b.last().due), b.last().title, b.last().moves], ['doing', 'Fri, Dec 18, 9 PM', 'All receipts', 1]);
+  assert.deepEqual(b.st.sent.map((m) => m.allowed_mentions.users.join()), ['lee']);
   b.post().applied_tags = ['5', '4'];
   await tick(b.env); await tick(b.env);
   assert.deepEqual([b.last().status, b.post().archived], ['done', true]);

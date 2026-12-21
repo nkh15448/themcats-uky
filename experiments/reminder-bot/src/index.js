@@ -258,7 +258,9 @@ async function press(env, i, ctx) {
       const next = { ...t, ...(took ? working(t, now) : {}) }, dates = newDue(next, due, now);
       if (['waiting', 'check'].includes(next.status)) for (const k of ['clock', 'nag', 'heard']) delete dates[k];
       await save({ ...(took ? working(t, now) : {}), ...dates, moves: t.moves + (owner && !early ? 1 : 0) });
-      return reply(`<@${me}> moved this to **${say(due)}**.${why ? ` ${why}` : ''}`, { ping: tell.filter((x) => x !== me) });
+      // The team lead hears about every move, even the free one
+      const heads = lead && lead !== me && !on.includes(lead) ? lead : null;
+      return reply(`${heads ? `<@${heads}> ` : ''}<@${me}> moved this to **${say(due)}**.${why ? ` ${why}` : ''}`, { ping: [...tell, heads].filter((x) => x && x !== me) });
     }
     case 'smaller': return form(`shrink:${id}`, 'Make it smaller', text('what', 'What part can you get done?', { long: true }));
     case 'shrink':
