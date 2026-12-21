@@ -1,6 +1,7 @@
 {
   "name": "mcats-reminder-bot",
   "main": "src/index.js",
+  "assets": { "directory": "./public" },   // the club map's fonts, served at /fonts
   "compatibility_date": "2026-11-01",
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": {

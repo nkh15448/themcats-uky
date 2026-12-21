@@ -9,6 +9,8 @@ D1 database. Tests: `npm test`. Deploy: `npx wrangler deploy`.
 - Then just tap the buttons on the post. They change the tag, title and due date, and close the post when it's done.
 - `/tasks` shows what's yours and what people are waiting on you for. `/away until friday` pauses your reminders
   and posts in the exec channel, pinging your lead, with anything due before you're back.
+- `/map` gives the link to the club map, a page that shows every team's open tasks and what got done this week.
+  The link is unlisted: anyone who has it can read it. To change it, delete `map_key` from the `settings` table.
 
 Posts made or edited by hand still work, as long as the title looks like `Dec 9 - Andrew - Send the results`.
 
@@ -44,7 +46,8 @@ Weekly updates: `/task repeat:weekly each:True`, pick the leads, due `sunday 5pm
 ## Files
 
 `src/logic.js` dates and reminder rules · `src/index.js` commands and buttons · `src/tick.js` the 5-minute run ·
-`src/store.js` database and keeping posts in sync · `src/discord.js` message and form builders
+`src/store.js` database and keeping posts in sync · `src/discord.js` message and form builders · `src/map.js` the club map page ·
+`src/logo.js` the lion, made from `site/src/assets/logo.svg` · `public/fonts` the site's fonts, served for the map
 
 ## Test server
 

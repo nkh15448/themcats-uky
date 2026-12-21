@@ -23,7 +23,7 @@ export const hidden = (content, rows) => reply(content, { rows, hidden: true });
 export const row = (...components) => ({ type: 1, components });
 export const button = (label, id, style = 2) => ({ type: 2, label, custom_id: id, style });
 
-const label = (text, component, description) => ({ type: 18, label: text, ...(description && { description }), component });
+export const label = (text, component, description) => ({ type: 18, label: text, ...(description && { description }), component });
 export const text = (id, name, { value, hint, long, optional, max = 300 } = {}) => label(name, {
   type: 4, custom_id: id, style: long ? 2 : 1, required: !optional, max_length: max,
   ...(value && { value }), ...(hint && { placeholder: hint }),
@@ -39,10 +39,10 @@ export const form = (id, title, ...components) => ({ type: 9, data: { custom_id:
 
 // What someone typed or picked in a form
 export const field = (i, name) => {
-  const c = i.data.components.map((r) => r.component ?? r.components?.[0]).find((x) => x?.custom_id === name);
+  const c = (i.data.components ?? []).map((r) => r.component ?? r.components?.[0]).find((x) => x?.custom_id === name);
   return c?.value?.trim() ?? c?.values?.[0] ?? '';
 };
-export const picked = (i, name) => i.data.components.map((r) => r.component).find((x) => x?.custom_id === name)?.values ?? [];
+export const picked = (i, name) => (i.data.components ?? []).map((r) => r.component).find((x) => x?.custom_id === name)?.values ?? [];
 export const nameOf = (i, id) => {
   const u = i.data.resolved?.users?.[id] ?? {}, m = i.data.resolved?.members?.[id] ?? {};
   return m.nick ?? u.global_name ?? u.username ?? 'Someone';

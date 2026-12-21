@@ -29,49 +29,147 @@ export const say = (ms) => show.format(ms).replace(/\s/g, ' ').replace(':00', ''
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const DAY_NAMES = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const ALIAS = {
+  tmr: 'tomorrow', tmrw: 'tomorrow', tmw: 'tomorrow', tmrow: 'tomorrow', '2moro': 'tomorrow', '2morrow': 'tomorrow', '2day': 'today', '2nite': 'tonight',
+  tonite: 'tonight', nite: 'night', tues: 'tuesday', weds: 'wednesday', thur: 'thursday', thurs: 'thursday', thr: 'thursday', sept: 'september',
+  eod: 'end of day', cob: 'end of day', eow: 'end of week', eom: 'end of month', midday: 'noon', wk: 'week', wks: 'weeks', hr: 'hour', hrs: 'hours',
+  min: 'minute', mins: 'minutes', sec: 'second', oclock: '', "o'clock": '', '&': 'and',
+};
+// Words that are fine as they are. Anything else that's close to a date word gets corrected.
+const KNOWN = new Set([...DAY_NAMES, ...MONTH_NAMES, ...NUMBERS, ...`today tonight tomorrow morning afternoon evening night noon midnight next this coming
+  upcoming in from now day days week weeks weekend month months hour hours minute minutes end of the at on by before due around until till after
+  a an and am pm ish about couple few later no than sometime please close business than`.split(/\s+/)]);
+const FIX = [...DAY_NAMES, ...MONTH_NAMES, 'today', 'tonight', 'tomorrow', 'morning', 'afternoon', 'evening', 'midnight', 'weekend', 'minutes', 'hours', 'weeks', 'months'];
 
-// "friday 9pm", "tomorrow", "12/11 at noon", "dec 11", "in 3 days". null if unsure or in the past.
-export function parseWhen(text, now, hour = 21) {
-  let s = ` ${text.toLowerCase().replace(/[,.]/g, ' ')} `, h = null, min = 0, day = null, m;
-  const today = dayNum(now);
-  const eat = (re) => { m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
-
-  if (eat(/ in (\d{1,3}) ?(minutes?|mins?|hours?|hrs?) /)) {
-    return s.trim() ? null : now + m[1] * (m[2][0] === 'm' ? 6e4 : 36e5);
+// Typo distance, counting a swapped pair of letters as one mistake
+function typo(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
   }
-  if (eat(/ (?:at )?(\d{1,2})(?::(\d{2}))? ?([ap])m /)) {
+  return d[a.length][b.length];
+}
+function fixWord(w) {
+  if (w in ALIAS) return ALIAS[w];
+  if (KNOWN.has(w) || !/^[a-z]+$/.test(w) || w.length < 3) return w;
+  const starts = [...DAY_NAMES, ...MONTH_NAMES].filter((n) => n.startsWith(w));
+  if (starts.length === 1) return starts[0]; // fri, wed, dec, janu
+  if (w.length < 5) return w;
+  const most = w.length >= 8 ? 2 : 1;
+  const near = FIX.map((n) => [n, typo(w, n)]).filter(([, k]) => k <= most).sort((x, y) => x[1] - y[1]);
+  return near.length && (near.length === 1 || near[0][1] < near[1][1]) ? near[0][0] : w;
+}
+
+function tidy(text) {
+  let s = text.toLowerCase().replace(/[’‘`]/g, "'")
+    .replace(/\b([ap])\.\s?m\.?/g, '$1m') // p.m.
+    .replace(/(\d{1,2})\.(\d{2}) ?([ap]m?)\b/g, '$1:$2 $3') // 5.30pm
+    .replace(/(\d)\s*[-.]\s*(?=\d)/g, '$1/') // 12-26, 12.26, 2026-12-26
+    .replace(/[^a-z0-9:/'& ]+/g, ' ');
+  s = s.split(/\s+/).map(fixWord).join(' ')
+    .replace(/(\d)(?!(?:st|nd|rd|th)\b)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2'); // 5pm, dec26
+  s = s.split(/\s+/).map(fixWord).join(' ') // words that were stuck to numbers
+    .replace(/\b(?:a )?couple(?: of)?\b/g, '2').replace(/\b(?:a )?few\b/g, '3')
+    .replace(/\b(?:a|an)(?= (?:minute|hour|day|week|month)s?\b)/g, '1')
+    .replace(new RegExp(`\\b(${NUMBERS.join('|')})\\b`, 'g'), (w) => NUMBERS.indexOf(w))
+    .replace(/\bday after tomorrow\b/g, 'in 2 days').replace(/\bclose of business\b/g, 'end of day')
+    .replace(/\bno later than\b/g, 'by').replace(/\b([ap])\b(?! ?m)/g, '$1m');
+  return ` ${s.replace(/\s+/g, ' ').trim()} `;
+}
+
+// Anything people actually type: "friday 9pm", "fri", "firday", "next tues at 5", "12/11", "12-11-26", "2026-12-11",
+// "dec 11th", "11th of december", "the 11th", "tmrw noon", "tonight", "eod", "in 3 days", "a week from now",
+// "end of the month", "this weekend", "monday morning". null if unsure or in the past.
+export function parseWhen(text, now, hour = 21) {
+  let s = tidy(text), h = null, min = 0, day = null, m;
+  const today = dayNum(now), wd = new Date(today * DAY).getUTCDay();
+  const eat = (re) => { m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
+  const done = () => !s.replace(/ (on|by|at|the|due|before|around|ish|about|until|till|sometime|please|and|of)(?= )/g, ' ').trim();
+  const ymd = (y, mo, d) => { const x = new Date(Date.UTC(y, mo - 1, Math.min(d, new Date(Date.UTC(y, mo, 0)).getUTCDate()))); return x.getTime() / DAY; };
+  const p = local(now);
+
+  if (eat(/ (?:in )?(\d{1,3}) (minutes?|hours?)(?: from now)? /)) return done() ? now + m[1] * (m[2][0] === 'm' ? 6e4 : 36e5) : null;
+
+  // The time of day
+  if (eat(/ (\d{1,2})(?::(\d{2}))? ?([ap])m /)) {
     if (+m[1] < 1 || +m[1] > 12 || +(m[2] ?? 0) > 59) return null;
-    h = (m[1] % 12) + (m[3] === 'p' ? 12 : 0);
-    min = +(m[2] ?? 0);
-  } else if (eat(/ (?:at )?noon /)) h = 12;
-  else if (eat(/ (?:at )?midnight /)) { h = 23; min = 59; }
+    h = (m[1] % 12) + (m[3] === 'p' ? 12 : 0); min = +(m[2] ?? 0);
+  } else if (eat(/ (?:at |by |around )?(\d{1,2}):(\d{2}) /)) {
+    if (+m[1] > 23 || +m[2] > 59) return null;
+    h = +m[1] >= 1 && +m[1] <= 11 ? +m[1] + 12 : +m[1]; min = +m[2]; // "at 5:30" means the evening, "17:30" is already clear
+  } else if (eat(/ (?:at |around )?noon /)) h = 12;
+  else if (eat(/ (?:at |by |around )?midnight /)) { h = 23; min = 59; }
 
-  if (eat(/ in (\d{1,3}) (days?|weeks?) /)) day = today + m[1] * (m[2][0] === 'w' ? 7 : 1);
-  else if (eat(/ (today|tonight) /)) day = today;
-  else if (eat(/ (tomorrow|tmrw|tmr) /)) day = today + 1;
-  else if (eat(/ (sun|mon|tue|wed|thu|fri|sat)(?:day|s|sday|r|rs|rsday|nesday|urday)? /)) {
-    day = today + ((DAYS.indexOf(m[1]) - new Date(today * DAY).getUTCDay() + 7) % 7);
-    if (at(day, h ?? hour, min) <= now) day += 7;
-  } else if (eat(/ (\d{1,2})\/(\d{1,2})(?:\/(?:20)?(\d{2}))? /)) day = date(+m[1], +m[2], m[3], now);
-  else if (eat(/ (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)? /)) {
-    day = date(MONTHS.indexOf(m[1]) + 1, +m[2], null, now);
-  } else if (h !== null) day = at(today, h, min) > now ? today : today + 1;
+  // The day
+  if (eat(/ (\d{4})\/(\d{1,2})\/(\d{1,2}) /)) day = date(+m[2], +m[3], m[1], now);
+  else if (eat(/ (\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))? /)) day = date(+m[1], +m[2], m[3], now);
+  else if (eat(new RegExp(` (${MONTH_NAMES.join('|')}) (?:the )?(\\d{1,2})(?:st|nd|rd|th)?(?: (\\d{4}))? `))) day = date(MONTH_NAMES.indexOf(m[1]) + 1, +m[2], m[3], now);
+  else if (eat(new RegExp(` (?:the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${MONTH_NAMES.join('|')})(?: (\\d{4}))? `))) day = date(MONTH_NAMES.indexOf(m[2]) + 1, +m[1], m[3], now);
+  else if (eat(/ (?:the )?(\d{1,2})(?:st|nd|rd|th) /)) { // the 26th: this month, or next if it's gone
+    const d = +m[1];
+    if (d < 1 || d > 31) return null;
+    day = d >= p.d ? Date.UTC(p.y, p.m - 1, d) / DAY : Date.UTC(p.y, p.m, d) / DAY;
+    if (new Date(day * DAY).getUTCDate() !== d) return null;
+  }
+  if (day === undefined) return null;
 
-  if (day === null || s.replace(/ (on|by|at)(?= )/g, ' ').trim()) return null;
+  if (h === null && eat(/ (?:at|by|around|@) (\d{1,2}) /)) {
+    if (+m[1] > 23) return null;
+    h = +m[1] >= 1 && +m[1] <= 11 ? +m[1] + 12 : +m[1]; // "at 5" is 5 PM; meetings and deadlines are rarely at 5 AM
+  }
+  const part = eat(/ (?:(\d{1,2}) )?(?:in the |at )?(morning|afternoon|evening|night) /);
+  if (part) { // "9 in the morning", "friday afternoon"
+    if (m[1] && (h !== null || +m[1] < 1 || +m[1] > 12)) return null;
+    const base = { morning: 9, afternoon: 15, evening: 19, night: 21 }[m[2]], n = m[1] ? +m[1] : h;
+    h = n === null ? base : (n % 12) + (m[2] === 'morning' ? 0 : 12);
+  }
+  if (eat(/ (?:by )?(?:the )?end of (?:the )?day /)) day ??= today;
+
+  const weekdayOf = (x, next) => {
+    let d = today + ((x - wd + 7) % 7);
+    if (next) d = today + ((8 - wd) % 7 || 7) + ((x + 6) % 7); // the one in next week (weeks start Monday)
+    else if (at(d, h ?? hour, min) <= now) d += 7;
+    return d;
+  };
+  if (day !== null) { // "friday 12/26": the date wins, the weekday just goes along with it
+    if (eat(new RegExp(` (?:next |this |coming |upcoming )?(${DAY_NAMES.join('|')}) `)) && DAY_NAMES.indexOf(m[1]) !== new Date(day * DAY).getUTCDay()) return null;
+  } else if (eat(/ (?:in )?(\d{1,3}) (days?|weeks?|months?)(?: from (?:now|today))? /) || eat(/ (\d{1,3}) (days?|weeks?|months?) later /)) {
+    day = m[2][0] === 'm' ? ymd(p.y, p.m + +m[1], p.d) : today + m[1] * (m[2][0] === 'w' ? 7 : 1);
+  } else if (eat(/ (today|tonight) /)) { day = today; if (m[1] === 'tonight' && h === null) h = hour; }
+  else if (eat(/ tomorrow /)) day = today + 1;
+  else if (eat(/ (next |this |coming )?weekend /)) day = weekdayOf(0, m[1] === 'next ');
+  else if (eat(/ (?:by )?(?:the )?end of (?:the )?(this |next )?week /)) day = weekdayOf(5, m[1] === 'next ');
+  else if (eat(/ (?:by )?(?:the )?end of (?:the )?(this |next )?month /)) day = ymd(p.y, p.m + (m[1] === 'next ' ? 1 : 0), 31);
+  else if (eat(/ next week /)) day = weekdayOf(5, true);
+  else if (eat(/ next month /)) day = ymd(p.y, p.m + 1, p.d);
+  else if (eat(new RegExp(` (next |this |coming |upcoming )?(${DAY_NAMES.join('|')}) `))) day = weekdayOf(DAY_NAMES.indexOf(m[2]), m[1] === 'next ');
+  else if (h !== null) day = at(today, h, min) > now ? today : today + 1;
+
+  if (day === null || !done()) return null;
   const t = at(day, h ?? hour, min);
   return t > now ? t : null;
 }
 
 function date(mo, d, yy, now) {
-  const y = yy ? 2000 + +yy : local(now).y;
+  const y = yy ? (String(yy).length === 4 ? +yy : 2000 + +yy) : local(now).y;
   const make = (year) => {
     const x = new Date(Date.UTC(year, mo - 1, d));
     return x.getUTCMonth() === mo - 1 && x.getUTCDate() === d ? x.getTime() / DAY : null;
   };
   const day = make(y);
+  if (day === null) return undefined; // 2/30 is a mistake, not a reason to guess
   // In December "1/5" means next year, but "12/5" on 12/7 is a mistake, not next year
-  return !yy && day !== null && dayNum(now) - day > 60 ? make(y + 1) : day;
+  return !yy && dayNum(now) - day > 60 ? make(y + 1) : day;
 }
+
+// The next 25 days, for a dropdown when typing a date didn't work (Discord has no date picker)
+export const dayChoices = (now, hour = 21) => Array.from({ length: 25 }, (_, k) => at(dayNum(now) + k, hour)).filter((t) => t > now)
+  .slice(0, 25).map((t) => ({ label: say(t).replace(/, \d+ [AP]M$/, ''), value: String(t), description: dayNum(t) === dayNum(now) ? 'today' : dayNum(t) === dayNum(now) + 1 ? 'tomorrow' : undefined }));
 
 // Everyone on a task, and everyone who still has something to do
 export const crew = (t) => JSON.parse(t.people);

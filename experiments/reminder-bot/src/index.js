@@ -1,16 +1,20 @@
-import { button, choice, discord, field, form, hidden, msg, nameOf, person, picked, reply, row, text } from './discord.js';
-import { at, crew, dayNum, ids, isLate, local, nextDue, parseWhen, pending, say } from './logic.js';
+import { button, choice, discord, field, form, hidden, label, msg, nameOf, person, picked, reply, row, text } from './discord.js';
+import { at, crew, dayChoices, dayNum, ids, isLate, local, nextDue, parseWhen, pending, say } from './logic.js';
 import { OPEN, STATUS, all, buttons, change, clockNow, isOpen, makePost, mention, newDue, one, run, set, setMember, settings, sync, teamsIn, testing, waitFor, withPeople, working } from './store.js';
 import { register, tick } from './tick.js';
+import { mapLink, mapPage } from './map.js';
 
-const WHEN_HELP = 'I couldn’t read that date. Try “friday 9pm”, “12/11”, “tomorrow at noon” or “in 3 days”. It has to be in the future.';
+const WHEN_HELP = 'I couldn’t read that date. Try “friday 9pm”, “12/11”, “next tues at 5” or “in 3 days”. It has to be in the future, and a weekday and a date have to match.';
+// Discord forms have no calendar, so a dropdown of the next 25 days is the backup
+const dayMenu = (id, now) => ({ type: 3, custom_id: id, placeholder: 'Or pick a day (due 9 PM)', options: dayChoices(now) });
+const badDate = (pickId, now, again) => hidden(`${WHEN_HELP} Or pick a day:`, [row(dayMenu(pickId, now)), row(again)]);
 const TEAMS = ['Seminars', 'Operations', 'Funds', 'Media', 'Tutoring', 'Outreach', 'MCatalyst'];
 const isAdmin = (i) => (BigInt(i.member.permissions ?? 0) & 0x28n) !== 0n; // Administrator or Manage Server
 
 const taskForm = (id, s, d = {}) => form(id, 'Add a task',
   text('what', 'What needs to get done?', { value: d.what, max: 70 }),
   person('who', 'Who’s doing it?', { value: d.who, many: true, description: 'Pick more than one if they’re working on it together' }),
-  text('due', 'When is it due?', { value: d.due, hint: 'friday 9pm, 12/11, in 3 days', max: 40 }),
+  text('due', 'When is it due?', { value: d.due, hint: 'fri 5pm, 12/26, next tues, end of week, in 3 days', max: 60 }),
   choice('team', 'Which team?', teamsIn(s), d.team),
   text('details', 'What does done look like? (optional)', { value: d.details, long: true, optional: true, hint: 'One sentence, plus any links', max: 800 }));
 
@@ -29,6 +33,7 @@ async function command(env, i, ctx) {
       return taskForm(`new:${o.fixed ? 1 : 0}:${o.check ?? ''}:${here}:${here ? '' : o.repeat ?? ''}:${o.each ? 1 : ''}`, s, { team });
     }
     case 'tasks': return hidden(await listTasks(env, o, me, now));
+    case 'map': return hidden(`The club map shows what every team is working on: ${await mapLink(env, i.origin)}\nAnyone with this link can read it, so keep it inside M-CATS.`);
     case 'away': {
       if (o.everyone && !isAdmin(i)) return hidden('Only admins can pause the whole club.');
       const back = /^back$/i.test(o.until.trim()), until = back ? 0 : parseWhen(o.until, now, 23);
@@ -121,20 +126,24 @@ async function setup(env, i, o) {
 
 // ---------- adding a task ----------
 async function submitTask(env, i, ctx) {
-  const [, fixed, checker, thread, repeat, solo] = i.data.custom_id.split(':');
   const s = await settings(env), now = clockNow(env, s), me = i.member.user.id;
   const d = Object.fromEntries(['what', 'due', 'team', 'details'].map((k) => [k, field(i, k)]));
   d.who = picked(i, 'who');
   if (!testing(env) && d.who.some((id) => i.data.resolved?.users?.[id]?.bot)) return hidden('One of those is a bot. Run `/task` again and pick people.');
-  const due = parseWhen(d.due, now);
+  d.people = d.who.map((id) => ({ id, name: nameOf(i, id) }));
+  return finishTask(env, i, ctx, { ...d, id: i.data.custom_id }, parseWhen(d.due, now), s, now, me);
+}
+
+async function finishTask(env, i, ctx, d, due, s, now, me) {
+  const [, fixed, checker, thread, repeat, solo] = d.id.split(':');
   if (!due) { // keep what they typed, so a bad date doesn't cost them the whole form
-    await set(env, `draft:${me}`, JSON.stringify({ ...d, id: i.data.custom_id }));
-    return hidden(WHEN_HELP, [row(button('Fix the date', 'draft:', 1))]);
+    await set(env, `draft:${me}`, JSON.stringify(d));
+    return badDate('draftday:', now, button('Fix the date', 'draft:', 1));
   }
   if (thread && await one(env, 'SELECT id FROM posts WHERE thread = ?', thread)) return hidden('I’m already keeping track of this one.');
   ctx.waitUntil(createTask(env, i, {
-    title: d.what, details: d.details, team: d.team, people: d.who.map((id) => ({ id, name: nameOf(i, id) })), creator: me,
-    fixed: +fixed, checker: checker || null, solo: solo && d.who.length > 1 ? 1 : 0, due, thread, every: repeat,
+    title: d.what, details: d.details, team: d.team, people: d.people, creator: me,
+    fixed: +fixed, checker: checker || null, solo: solo && d.people.length > 1 ? 1 : 0, due, thread, every: repeat,
   }, s, now, me));
   return { type: 5, data: { flags: 64 } };
 }
@@ -175,6 +184,10 @@ async function press(env, i, ctx) {
   if (action === 'draft') {
     const d = s[`draft:${me}`];
     return d ? taskForm(JSON.parse(d).id, s, JSON.parse(d)) : hidden('I don’t have that one anymore. Use `/task` to start over.');
+  }
+  if (action === 'draftday') {
+    const d = s[`draft:${me}`], pick = +i.data.values[0];
+    return d ? finishTask(env, i, ctx, JSON.parse(d), pick > now ? pick : null, s, now, me) : hidden('I don’t have that one anymore. Use `/task` to start over.');
   }
   if (action === 'adopt') return taskForm(`new:0::${id}::`, s);
 
@@ -246,11 +259,15 @@ async function press(env, i, ctx) {
         return hidden('You’ve already moved this once. What would help most?', [row(
           button('Someone to help', `stuck:${id}`), button('Make it smaller', `smaller:${id}`), button('Hand it off', `handoff:${id}`))]);
       }
-      return form(`moved:${id}`, 'Need more time', text('due', 'New date', { hint: 'friday 9pm, 12/11, in 3 days', max: 40 }),
+      return form(`moved:${id}`, 'Need more time', text('due', 'New date', { hint: 'fri 5pm, 12/26, next tues, in 3 days', max: 60, optional: true }),
+        label('Or pick a day', { ...dayMenu('day', now), placeholder: 'Pick a day', required: false, min_values: 0 }, 'If you type a time above too, I’ll use it'),
         text('why', 'What came up? (optional)', { optional: true }));
     case 'moved': {
-      const due = parseWhen(field(i, 'due'), now), why = field(i, 'why');
-      if (!due) return hidden(WHEN_HELP, [row(button('Try again', `more:${id}`, 1))]);
+      // A typed date, a picked day, or a picked day plus a typed time. The dropdown on the "couldn't read that" reply comes here too.
+      const typed = field(i, 'due'), pick = +(field(i, 'day') || i.data.values?.[0] || 0), why = field(i, 'why');
+      const p = pick && local(pick);
+      const due = pick && typed ? parseWhen(`${p.m}/${p.d} ${typed}`, now) : pick ? (pick > now ? pick : null) : parseWhen(typed, now);
+      if (!due) return badDate(`moved:${id}`, now, button('Try again', `more:${id}`, 1));
       if (t.fixed || (t.moves && !boss && other)) return hidden('This one can’t be moved again without talking to someone.');
       const early = due < t.due;
       // Picking a date means they've seen it. Someone else who still owes an answer keeps owing it.
@@ -368,10 +385,14 @@ async function fromDiscord(req, env, body) {
 
 export default {
   async fetch(req, env, ctx) {
-    if (req.method !== 'POST') return new Response('ok');
+    if (req.method !== 'POST') {
+      const key = new URL(req.url).pathname.match(/^\/map\/(\w+)$/)?.[1];
+      const page = key && await mapPage(env, key, clockNow(env, await settings(env)));
+      return page ? new Response(page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } }) : new Response('ok');
+    }
     const body = await req.text();
     if (!await fromDiscord(req, env, body)) return new Response('bad signature', { status: 401 });
-    const i = JSON.parse(body);
+    const i = { ...JSON.parse(body), origin: new URL(req.url).origin };
     if (i.type === 1) return Response.json({ type: 1 });
     if (i.guild_id !== env.GUILD_ID) return Response.json(hidden('I only work in the M-CATS server.'));
     try {

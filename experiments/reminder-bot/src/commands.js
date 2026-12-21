@@ -9,6 +9,7 @@ export const commands = (test, teams) => [
     opt(6, 'check', 'Someone who has to check it before it closes')] },
   { name: 'tasks', description: 'See your tasks, or someone else’s (only you see this)', options: [
     opt(6, 'who', 'Someone else’s tasks'), opt(5, 'everyone', 'All open tasks')] },
+  { name: 'map', description: 'Get the link to the club map: what every team is working on' },
   { name: 'away', description: 'Pause your reminders while you’re busy or sick, and let your lead know', options: [
     opt(3, 'until', 'friday, 12/18, or "back" to turn reminders on again', true), opt(5, 'everyone', 'Admins: pause the whole club, like for a break')] },
   { name: 'setup', description: 'Admins: pick the bot’s channels', ...ADMIN, options: [

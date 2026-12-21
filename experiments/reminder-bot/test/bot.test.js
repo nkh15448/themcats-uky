@@ -15,7 +15,16 @@ test('dates', () => {
     '6pm': 'Mon, Dec 7, 6 PM', monday: 'Mon, Dec 7, 9 PM', 'monday 1pm': 'Mon, Dec 14, 1 PM', 'in 2 hours': 'Mon, Dec 7, 5 PM',
     wednesday: 'Wed, Dec 9, 9 PM', thurs: 'Thu, Dec 10, 9 PM', saturday: 'Sat, Dec 12, 9 PM', tues: 'Tue, Dec 8, 9 PM' };
   for (const [k, v] of Object.entries(ok)) assert.equal(say(parseWhen(k, NOW)), v, k);
-  for (const k of ['12/5', '2/30', 'soon', 'next friday', 'friday 25pm', 'friday maybe', 'today 1pm', '']) assert.equal(parseWhen(k, NOW), null, k);
+  for (const k of ['12/5', '2/30', 'soon', 'friday 25pm', 'friday maybe', 'today 1pm', '', 'asap', 'fri 12/26', 'friday or saturday', 'Sohan Parsi', 'Marc', 'the 32nd']) assert.equal(parseWhen(k, NOW), null, k);
+  // the many ways people write a date (NOW is Mon Dec 7, 3 PM)
+  const more = { firday: 'Fri, Dec 11, 9 PM', thrusday: 'Thu, Dec 10, 9 PM', wendsday: 'Wed, Dec 9, 9 PM', 'tmrw at 5': 'Tue, Dec 8, 5 PM',
+    'next friday': 'Fri, Dec 18, 9 PM', 'next tues at 5': 'Tue, Dec 15, 5 PM', '12-11': 'Fri, Dec 11, 9 PM', '2026-12-11': 'Fri, Dec 11, 9 PM',
+    '11th of december': 'Fri, Dec 11, 9 PM', 'the 3rd': 'Sun, Jan 3, 9 PM', eod: 'Mon, Dec 7, 9 PM', 'a week from now': 'Mon, Dec 14, 9 PM',
+    'in a few days': 'Thu, Dec 10, 9 PM', 'end of the month': 'Thu, Dec 31, 9 PM', eow: 'Fri, Dec 11, 9 PM', 'this weekend': 'Sun, Dec 13, 9 PM',
+    'next week': 'Fri, Dec 18, 9 PM', 'monday morning': 'Mon, Dec 14, 9 AM', 'fri by 5:30': 'Fri, Dec 11, 5:30 PM', '17:00 friday': 'Fri, Dec 11, 5 PM',
+    'Friday, Dec 11 at 5 PM': 'Fri, Dec 11, 5 PM', '5 p.m. friday': 'Fri, Dec 11, 5 PM', dec11: 'Fri, Dec 11, 9 PM', 'sat 12/26': 'Sat, Dec 26, 9 PM',
+    '9 in the morning tomorrow': 'Tue, Dec 8, 9 AM', 'day after tomorrow': 'Wed, Dec 9, 9 PM', 'feburary 3': 'Wed, Feb 3, 9 PM', 'in 2 months': 'Sun, Feb 7, 9 PM' };
+  for (const [k, v] of Object.entries(more)) assert.equal(say(parseWhen(k, NOW)), v, k);
   assert.equal(new Date(at(dayNum(Date.parse('2027-03-14T12:00:00Z')), 9)).toISOString(), '2027-03-14T13:00:00.000Z');
   const r = readTitle('Dec 9 (5 PM) - Jordan Lee - Send my info - again', NOW);
   assert.deepEqual([say(r.due), r.owner, r.title], ['Wed, Dec 9, 5 PM', 'Jordan Lee', 'Send my info - again']);
@@ -135,6 +144,20 @@ test('a bad date keeps the rest of the form', async (t) => {
   const again = await b.press('boss', 'draft:');
   assert.equal(again.data.components[0].component.value, 'Budget');
   assert.equal(again.data.components[1].component.default_values[0].id, 'lara');
+  // or skip retyping and pick a day from the dropdown
+  const day = r.data.components[0].components[0].options[3];
+  await b.press('boss', 'draftday:', [day.value]);
+  assert.deepEqual([b.last().title, say(b.last().due)], ['Budget', 'Thu, Dec 10, 9 PM']);
+});
+
+test('need more time: a picked day, with or without a typed time', async (t) => {
+  const b = await setup(t), { id } = await b.add({ due: 'friday' });
+  const f = await b.press('lara', `more:${id}`), menu = f.data.components[1].component;
+  await b.fill('lara', `moved:${id}`, { due: '5pm', day: [menu.options[9].value], why: '' });
+  assert.equal(say(b.last().due), 'Wed, Dec 16, 5 PM');
+  const bad = await b.fill('lee', `moved:${id}`, { due: 'whenever', why: '' });
+  await b.press('lee', `moved:${id}`, [bad.data.components[0].components[0].options[12].value]);
+  assert.equal(say(b.last().due), 'Sat, Dec 19, 9 PM');
 });
 
 test('never picked up: ask them, then their lead, not the president', async (t) => {
@@ -533,4 +556,18 @@ test('posts from before setup are left alone until someone runs /task in one', a
   assert.equal(f.data.custom_id, `new:0::${before}::`);
   await b.fill('boss', f.data.custom_id, { what: 'Complete sample problem set', who: ['lara'], due: 'friday', team: ['Funds'], details: '' });
   assert.equal(b.threads.get(before).name, 'Dec 11 - lara - Complete sample problem set');
+});
+
+test('club map: only the unlisted link opens it, and it shows each team’s tasks safely', async (t) => {
+  const b = await setup(t);
+  await b.add({ what: 'Receipts <script>' });
+  const get = async (path) => (await worker.fetch(new Request('https://x' + path), b.env)).text();
+  assert.equal(await get('/map/nope'), 'ok');
+  const link = (await b.slash('lara', 'map')).data.content.match(/https:\/\/x\/map\/\w+/)[0];
+  assert.equal((await b.slash('lee', 'map')).data.content.includes(link), true);
+  const page = await get(link.slice(9));
+  assert.match(page, /Funds<\/b><small>1 open[\s\S]*Receipts &#60;script&#62;<\/b><small>lara · Fri, Dec 11, 9 PM<em>not picked up yet/);
+  assert.match(page, /Seminars<\/b><small>nothing open/);
+  assert.match(page, /<b>1<\/b> open · <b>0<\/b> late/);
+  assert.doesNotMatch(page, /Receipts <script>/);
 });
