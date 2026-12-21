@@ -19,7 +19,7 @@ Extras on `/task`, filled in before the form opens:
 - `repeat` brings it back weekly, every 2 weeks or monthly. **More** > **Stop repeating** ends it.
 - `each` means everyone picked does their own, and it closes when they all have. Without it, people picked together share
   the task, and any of them can answer for the group.
-- `fixed` is for dates that can't move. `check` names someone who has to look before it closes.
+- `fixed` is for dates that can't move. `check` names someone who has to look before it closes. If you forget, the owner can tap **More**, then **Ask someone to check**, once their part is done.
 
 Weekly updates: `/task repeat:weekly each:True`, pick the leads, due `sunday 5pm`.
 

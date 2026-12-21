@@ -278,6 +278,19 @@ test('a checker confirms before it closes', async (t) => {
   assert.equal(b.last().status, 'done');
 });
 
+test('the owner can ask someone to check after the task exists', async (t) => {
+  const b = await setup(t), { id } = await b.add({});
+  await b.press('lara', `got:${id}`);
+  const menu = (await b.press('lara', `menu:${id}`)).data.components.flatMap((r) => r.components).map((c) => c.custom_id);
+  assert.ok(menu.includes(`check:${id}`));
+  says(await b.fill('lara', `checking:${id}`, { who: ['lara'] }), /isn’t on this task/);
+  assert.deepEqual((await b.fill('lara', `checking:${id}`, { who: ['nihal'] })).data.allowed_mentions.users, ['nihal']);
+  assert.equal(b.last().waiting_on, 'nihal');
+  says(await b.press('lara', `good:${id}`), /nihal/);
+  await b.press('nihal', `good:${id}`);
+  assert.equal(b.last().status, 'done');
+});
+
 test('away people are left alone, and so is everyone during a break', async (t) => {
   const b = await setup(t), { id } = await b.add({ due: 'wednesday' });
   await b.press('lara', `got:${id}`);

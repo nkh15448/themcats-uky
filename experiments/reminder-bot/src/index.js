@@ -301,11 +301,19 @@ async function press(env, i, ctx) {
 
     case 'menu':
       return hidden('What do you want to do?', [row(
+        ...(!t.solo && owner && t.status !== 'check' ? [button('Ask someone to check', `check:${id}`)] : []),
         ...(owner && on.length === 1 && !isLate(t, now) ? [button('Remind me later', `later:${id}`)] : []),
         ...(t.solo && boss && !t.fixed ? [button('Change the date', `more:${id}`)] : []),
         ...(!t.solo && (owner || on.length === 1) ? [button('Hand it off', `handoff:${id}`)] : []),
-        button('Edit', `edit:${id}`), ...(t.repeat && (boss || me === t.creator) ? [button('Stop repeating', `stop:${id}`)] : []),
+        button('Edit', `edit:${id}`)), row(...(t.repeat && (boss || me === t.creator) ? [button('Stop repeating', `stop:${id}`)] : []),
         button('Cancel task', `cancel:${id}`, 4))]);
+    case 'check': return form(`checking:${id}`, 'Ask someone to check', person('who', 'Who should check it?'));
+    case 'checking': {
+      const who = field(i, 'who');
+      if (on.includes(who)) return hidden('Pick someone who isn’t on this task.');
+      await save({ ...working(t, now), checker: who, status: 'check', waiting_on: who, clock: now });
+      return reply(`<@${who}>, <@${me}> finished this and wants you to check it. Tap **Looks good** or **Needs changes**.`, { ping: [who], rows: buttons({ ...t, status: 'check' }) });
+    }
     case 'cant': return form(`passed:${id}`, 'I can’t do this', text('why', 'What’s getting in the way?', { hint: 'One line is fine' }));
     case 'passed': {
       const why = field(i, 'why');
