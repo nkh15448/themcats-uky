@@ -579,8 +579,10 @@ test('posts from before setup are left alone until someone runs /task in one', a
   b.threads.set(before, { id: before, parent_id: 'F', name: 'Sohan Parsi (12/20) - Complete sample problem set', applied_tags: ['1'], owner_id: 'boss', messages: [{ id: before, author: { id: 'boss' }, mentions: [] }] });
   await b.skip(1);
   assert.deepEqual(b.st.sent, []);
-  const f = await b.call({ type: 2, member: { user: { id: 'boss' }, permissions: '32' }, channel_id: before, channel: { id: before, parent_id: 'F', type: 11 }, data: { name: 'task', options: [] } });
+  const f = await b.call({ type: 2, member: { user: { id: 'boss' }, permissions: '32' }, channel_id: before, channel: { id: before, parent_id: 'F', type: 11, name: 'Sohan Parsi (12/20) - Complete sample problem set' }, data: { name: 'task', options: [] } });
   assert.equal(f.data.custom_id, `new:0::${before}::`);
+  assert.equal(f.data.title, 'Track this post');
+  assert.match(JSON.stringify(f.data.components), /Sohan Parsi \(12\/20\) - Complete sample problem set/);
   await b.fill('boss', f.data.custom_id, { what: 'Complete sample problem set', who: ['lara'], due: 'friday', team: ['Funds'], details: '' });
   assert.equal(b.threads.get(before).name, 'Dec 11 - lara - Complete sample problem set');
 });

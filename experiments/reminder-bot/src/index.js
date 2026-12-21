@@ -1,5 +1,5 @@
 import { button, choice, discord, field, form, hidden, label, msg, nameOf, person, picked, reply, row, text } from './discord.js';
-import { at, crew, dayChoices, dayNum, ids, isLate, local, nextDue, parseWhen, pending, say } from './logic.js';
+import { at, crew, dayChoices, dayNum, ids, isLate, local, nextDue, parseWhen, pending, readTitle, say } from './logic.js';
 import { OPEN, STATUS, all, buttons, change, clockNow, isOpen, makePost, mention, newDue, one, run, set, setMember, settings, sync, teamsIn, testing, waitFor, withPeople, working } from './store.js';
 import { register, tick } from './tick.js';
 import { mapLink, mapPage } from './map.js';
@@ -11,7 +11,7 @@ const badDate = (pickId, now, again) => hidden(`${WHEN_HELP} Or pick a day:`, [r
 const TEAMS = ['Seminars', 'Operations', 'Funds', 'Media', 'Tutoring', 'Outreach', 'MCatalyst'];
 const isAdmin = (i) => (BigInt(i.member.permissions ?? 0) & 0x28n) !== 0n; // Administrator or Manage Server
 
-const taskForm = (id, s, d = {}) => form(id, 'Add a task',
+const taskForm = (id, s, d = {}) => form(id, d.heading ?? 'Add a task',
   text('what', 'What needs to get done?', { value: d.what, max: 70 }),
   person('who', 'Who’s doing it?', { value: d.who, many: true, description: 'Pick more than one if they’re working on it together' }),
   text('due', 'When is it due?', { value: d.due, hint: 'fri 5pm, 12/26, next tues, end of week, in 3 days', max: 60 }),
@@ -30,7 +30,9 @@ async function command(env, i, ctx) {
       // Run inside an existing post, it fills in that post instead of making a new one
       const here = i.channel?.parent_id === s.forum ? i.channel_id : '';
       if (here && await one(env, 'SELECT id FROM posts WHERE thread = ?', here)) return hidden('I’m already keeping track of this one.');
-      return taskForm(`new:${o.fixed ? 1 : 0}:${o.check ?? ''}:${here}:${here ? '' : o.repeat ?? ''}:${o.each ? 1 : ''}`, s, { team });
+      // In an old post, start from its title. Old titles come in too many shapes to trust a date from them.
+      const what = here && (readTitle(i.channel.name ?? '', now)?.title ?? i.channel.name ?? '').slice(0, 70);
+      return taskForm(`new:${o.fixed ? 1 : 0}:${o.check ?? ''}:${here}:${here ? '' : o.repeat ?? ''}:${o.each ? 1 : ''}`, s, { team, ...(here && { what, heading: 'Track this post' }) });
     }
     case 'tasks': return hidden(await listTasks(env, o, me, now));
     case 'map': return hidden(`The club map shows what every team is working on: ${await mapLink(env, i.origin)}\nAnyone with this link can read it, so keep it inside M-CATS.`);
