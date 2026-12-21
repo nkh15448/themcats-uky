@@ -6,6 +6,9 @@ import { commands } from './commands.js';
 
 const SENT_AT = (id) => Number((BigInt(id) >> 22n) + 1420070400000n); // Discord ids contain their time
 
+// Who still owes an answer, minus anyone on an each-task who just replied
+const silent = (t) => pending(t).filter((id) => !t.talked?.has(id));
+
 const LINE = {
   nag: (t, now) => t.status === 'waiting' && t.waiting_on ? `<@${t.owner}> is waiting on you for **${t.title}**: ${t.note}`
     : t.status === 'waiting' ? `**${t.title}** is waiting on “${t.note}”. Heard back yet?`
@@ -13,9 +16,9 @@ const LINE = {
     : t.status === 'todo' && !isLate(t, now) ? `**${t.title}** is yours, due ${say(t.due)}. Can you do it?`
     : `**${t.title}** was due ${say(t.due)}. Where’s it at?${t.fixed ? '' : ' If you need more time, just pick a new date.'}`,
   boss: (t, now) => t.status === 'waiting' && t.waiting_on ? `<@${t.waiting_on}> hasn’t answered <@${t.owner}> about **${t.title}**. Can you help?`
-    : t.status === 'todo' && !isLate(t, now) ? `${mention(pending(t))} hasn’t picked up **${t.title}** yet. You could message them, or tap **More** to hand it to someone else.`
+    : t.status === 'todo' && !isLate(t, now) ? `${mention(silent(t))} hasn’t picked up **${t.title}** yet. You could message them, or tap **More** to hand it to someone else.`
     : t.status === 'check' ? `**${t.title}** is still waiting for <@${t.checker}> to check it.`
-    : `No word from ${mention(pending(t))} about **${t.title}**, which was due ${say(t.due)}. Can you check in with them?`,
+    : `No word from ${mention(silent(t))} about **${t.title}**, which was due ${say(t.due)}. Can you check in with them?`,
   gone: (t) => `${mention(t.waiting_on ? [t.waiting_on] : pending(t))} has left the server, so **${t.title}** needs someone new.`,
   due: (t, now) => `**${t.title}** is due ${dayNum(t.due) === dayNum(now) ? 'today, ' : ''}${say(t.due)}.${
     t.status === 'waiting' ? ' It’s still waiting on someone.' : ''}${
@@ -91,14 +94,15 @@ export async function tick(env) {
     const send = [];
     for (const x of list.slice(0, 5)) {
       if (left < 7) return;
-      if (!check.has(x.t.id)) check.set(x.t.id, await tryIt(x.t.id, () => stillNeeded(env, x, threads, tags, s, now, call)));
-      if (check.get(x.t.id)) send.push(x);
+      const key = `${x.t.id}:${x.kind}`;
+      if (!check.has(key)) check.set(key, await tryIt(x.t.id, () => stillNeeded(env, x, threads, tags, s, now, call)));
+      if (check.get(key) && !(x.kind === 'nag' && x.t.talked?.has(to))) send.push(x);
     }
     if (!send.length) continue;
     const [first, ...rest] = send, { t } = first, to_ = [to];
     // Others on this task with nothing else today share this message instead of getting their own
     for (const [id, l] of inbox) {
-      if (id !== to && l.length === 1 && l[0].t.id === t.id && l[0].kind === first.kind && !rest.length) { to_.push(id); inbox.delete(id); }
+      if (id !== to && l.length === 1 && l[0].t.id === t.id && l[0].kind === first.kind && !rest.length && !(first.kind === 'nag' && t.talked?.has(id))) { to_.push(id); inbox.delete(id); }
     }
     const text = [`${to_.map((id) => `<@${id}>`).join(' ')} ${LINE[first.kind](t, now)}`, ...(rest.length ? ['', 'Also:'] : []),
       ...rest.map((x) => `• ${LINE[x.kind](x.t, now)} <#${x.t.thread}>`)].join('\n');
@@ -218,12 +222,20 @@ async function stillNeeded(env, { t, kind }, threads, tags, s, now, call) {
     await setMember(env, holder, 'gone', 1);
     return false;
   }
-  if (t.solo) return true;
-  const last = (await call(env, 'GET', `/channels/${t.thread}/messages?limit=50`)).find((m) => holders.includes(m.author.id));
-  if (!last) return true;
+  const msgs = await call(env, 'GET', `/channels/${t.thread}/messages?limit=50`), skips = testing(env) ? JSON.parse(s.skips ?? '[]') : [];
   // In test mode, a message belongs to whatever day /skip had made it when it was written
-  const real = SENT_AT(last.id), skips = testing(env) ? JSON.parse(s.skips ?? '[]') : [];
-  const heard = real + (skips.findLast(([when]) => when <= real)?.[1] ?? 0);
+  const when = (m) => SENT_AT(m.id) + (skips.findLast(([w]) => w <= SENT_AT(m.id))?.[1] ?? 0);
+  if (t.solo && !t.waiting_on) { // everyone does their own, so a reply only counts for whoever wrote it
+    const need = kind === 'boss' ? 2 : 1, said = new Map();
+    for (const id of holders) { const m = msgs.find((x) => x.author.id === id); if (m && dayNum(now) - dayNum(Math.max(t.clock, when(m) + DAY)) < need) said.set(id, when(m)); }
+    t.talked = new Set(said.keys());
+    if (said.size < holders.length) return true;
+    await change(env, t, { heard: Math.min(...said.values()) }); // everyone left has said something, so wait like any other reply
+    return false;
+  }
+  const last = msgs.find((m) => holders.includes(m.author.id));
+  if (!last) return true;
+  const heard = when(last);
   if (heard <= (t.heard ?? 0)) return true;
   if (t.status === 'todo' && heard > t.created) {
     await change(env, t, { ...working(t, now), heard });

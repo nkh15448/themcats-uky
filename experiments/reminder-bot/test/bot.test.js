@@ -579,4 +579,18 @@ test('club map: only the unlisted link opens it, and it shows each team’s task
   assert.match(page, /Seminars<\/b><small>nothing open/);
   assert.match(page, /<b>1<\/b> open · <b>0<\/b> late/);
   assert.doesNotMatch(page, /Receipts <script>/);
+  // a team whose tag is gone keeps its branch while it still has tasks
+  await b.env.DB.prepare("UPDATE posts SET team = 'Design'").run();
+  assert.match(await get(link.slice(9)), /Design<\/b><small>1 open/);
+});
+
+test('on an each-task a reply only counts for whoever wrote it', async (t) => {
+  const b = await setup(t);
+  await b.fill('boss', 'new:0::::1', { what: 'Availability', who: ['lara', 'nihal', 'u5'], due: '12/10', team: ['Funds'], details: '' });
+  await b.skip(3);
+  b.write('lara', 'almost done, sending tonight');
+  b.st.sent.length = 0;
+  assert.deepEqual(await b.skip(), ['nihal,u5']);
+  assert.deepEqual(await b.skip(), ['lee']);
+  assert.match(b.st.sent.at(-1).content, /No word from <@nihal> and <@u5>/);
 });
