@@ -239,7 +239,8 @@ export function dueStage(t, now) {
   if (left <= 3) return 2;
   return t.fixed && left <= 7 ? 1 : 0;
 }
-export const isLate = (t, now) => dayNum(t.due) < dayNum(now);
+// While someone's checking it, the owner has finished, so it isn't late
+export const isLate = (t, now) => t.status !== 'check' && dayNum(t.due) < dayNum(now);
 
 // Days without a word. Writing in the post buys a day.
 export const quiet = (t, now) => dayNum(now) - dayNum(Math.max(t.clock, t.heard ? t.heard + DAY : 0));

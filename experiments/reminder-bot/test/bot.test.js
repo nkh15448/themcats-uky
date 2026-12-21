@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/index.js';
 import { tick } from '../src/tick.js';
-import { at, dayNum, nextDue, parseWhen, readTitle, say } from '../src/logic.js';
+import { at, dayNum, isLate, nextDue, parseWhen, readTitle, say } from '../src/logic.js';
 
 const NOW = Date.parse('2026-12-07T15:00:00-05:00'); // a Monday
 const snow = (ms) => String((BigInt(ms) - 1420070400000n) << 22n);
@@ -286,6 +286,7 @@ test('the owner can ask someone to check after the task exists', async (t) => {
   says(await b.fill('lara', `checking:${id}`, { who: ['lara'] }), /isn’t on this task/);
   assert.deepEqual((await b.fill('lara', `checking:${id}`, { who: ['nihal'] })).data.allowed_mentions.users, ['nihal']);
   assert.equal(b.last().waiting_on, 'nihal');
+  assert.equal(isLate({ ...b.last(), due: 0 }, Date.now()), false); // finished, so not late while it's checked
   says(await b.press('lara', `good:${id}`), /nihal/);
   await b.press('nihal', `good:${id}`);
   assert.equal(b.last().status, 'done');
