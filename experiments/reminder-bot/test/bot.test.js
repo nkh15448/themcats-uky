@@ -64,7 +64,7 @@ async function setup(t) {
     if (st.fail?.(m, path, body)) return new Response('no', { status: 429 });
     const th = threads.get(p[1]);
     if (p[0] === 'webhooks') { st.answer = body; return Response.json({}); }
-    if (p[0] === 'guilds' && p[2] === 'threads') return Response.json({ threads: [...threads.values()].filter((x) => !x.archived) });
+    if (p[0] === 'guilds' && p[2] === 'threads') return Response.json({ threads: [...threads.values()].filter((x) => !x.archived).map((x) => ({ ...x, last_message_id: x.messages.at(-1)?.id })) });
     if (p[0] === 'guilds' && p[2] === 'members') return gone.has(p[3]) ? new Response('', { status: 404 }) : Response.json({});
     if (p[0] === 'guilds' && p[2] === 'channels') return Response.json({ id: 'F', available_tags: body.available_tags.map((x, k) => ({ ...x, id: String(k + 1) })) });
     if (path === '/channels/F') return Response.json({ id: 'F', available_tags: Object.entries(TAGS).map(([name, id]) => ({ name, id })) });
@@ -294,6 +294,23 @@ test('the owner can ask someone to check after the task exists', async (t) => {
   says(await b.press('lara', `good:${id}`), /nihal/);
   await b.press('nihal', `good:${id}`);
   assert.equal(b.last().status, 'done');
+});
+
+test('a closed post that a message reopened closes again once it’s quiet', async (t) => {
+  const b = await setup(t), { id } = await b.add({});
+  await b.press('lara', `done:${id}`);
+  t.mock.timers.tick(2 * 36e5);
+  b.write('lara', 'sent!');
+  b.post().archived = false; // what Discord does when someone writes in a closed post
+  await tick(b.env);
+  assert.equal(b.post().archived, false); // still talking
+  t.mock.timers.tick(61 * 6e4);
+  b.post().applied_tags = ['5', '2'];
+  await tick(b.env);
+  assert.equal(b.post().archived, false); // someone put it back to Doing
+  b.post().applied_tags = ['5', '4'];
+  await tick(b.env);
+  assert.deepEqual([b.last().status, b.post().archived], ['done', true]);
 });
 
 test('away people are left alone, and so is everyone during a break', async (t) => {

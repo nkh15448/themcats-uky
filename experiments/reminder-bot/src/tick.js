@@ -1,7 +1,7 @@
 // Runs every 5 minutes: fixes anything out of date, picks up handmade posts, and sends the day's reminders
 import { button, discord, msg, row } from './discord.js';
 import { AHEAD, DAY, dayNum, dueStage, ids, isLate, local, nextDue, pending, plan, quiet, readTitle, say } from './logic.js';
-import { OPEN, STATUS, all, buttons, card, change, clockNow, insert, isOpen, makePost, mention, run, set, setMember, settings, sync, teamsIn, testing, waitFor, withPeople, working } from './store.js';
+import { OPEN, STATUS, all, buttons, card, change, clockNow, insert, isOpen, makePost, mention, run, set, setMember, settings, sync, tagsFor, teamsIn, testing, waitFor, withPeople, working } from './store.js';
 import { commands } from './commands.js';
 
 const SENT_AT = (id) => Number((BigInt(id) >> 22n) + 1420070400000n); // Discord ids contain their time
@@ -54,6 +54,12 @@ export async function tick(env) {
     if (t.dirty && left > 12) { await tryIt(t.id, () => sync(env, t, s, call)); t.nudge = null; }
   }
   await adopt(env, s, threads, now, call, () => left);
+  // A message in a closed post reopens it in Discord. Close it again after a quiet hour, unless someone changed its tags.
+  for (const t of await all(env, `SELECT * FROM posts WHERE NOT (${OPEN}) AND dirty = 0 AND thread IN (SELECT value FROM json_each(?))`, JSON.stringify([...threads.keys()]))) {
+    const th = threads.get(t.thread), last = Math.max(t.closed ?? 0, SENT_AT(th.last_message_id ?? th.id), Date.parse(th.thread_metadata?.archive_timestamp ?? 0) || 0);
+    if (now - last < 36e5 || left <= 12 || !tagsFor(t, s).every((x) => (th.applied_tags ?? []).includes(x))) continue;
+    await tryIt(t.id, () => call(env, 'PATCH', `/channels/${t.thread}`, { archived: true }));
+  }
 
   for (const t of tasks) {
     if (!isOpen(t)) continue;

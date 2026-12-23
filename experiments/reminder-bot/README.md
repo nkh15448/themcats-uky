@@ -38,6 +38,7 @@ Weekly updates: `/task repeat:weekly each:True`, pick the leads, due `sunday 5pm
 - Each person gets at most one message a day, between 9am and 9pm, covering all their tasks. Reminders they ask for are extra.
 - Writing in the post counts as speaking up and buys a day.
 - The first date move is free, but the team lead is pinged about every move. After that they bring in their lead, or whoever asked for the task.
+- Writing in a closed post reopens it in Discord. The bot closes it again after a quiet hour. To put the task itself back, tap **Reopen**.
 - While a lead is away, whoever made the task is asked instead.
 - The next weekly post shows up 4 days ahead (a week for the others). If the last one was never done, it closes as missed and
   goes in the Sunday list.
