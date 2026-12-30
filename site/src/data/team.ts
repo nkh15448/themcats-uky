@@ -5,7 +5,7 @@
 //
 //  The Team page sorts people into place by these fields:
 //    exec: true      President and Vice President, shown above the teams
-//    team: 'media'   the team someone works on (ids are in `teams` below)
+//    team: 'design'  the team someone works on (ids are in `teams` below)
 //    lead: true      the person who leads that team
 //                    (the President or VP can also have team + lead, but only on the
 //                    featured team, since their full card is already at the top)
@@ -13,7 +13,7 @@
 //  Someone with no team and no exec shows under "Officers" at the bottom.
 // ─────────────────────────────────────────────────────────────
 
-export type TeamId = 'mcatalyst' | 'seminars' | 'peer-mentors' | 'operations' | 'funds' | 'media' | 'outreach';
+export type TeamId = 'mcatalyst' | 'peer-mentors' | 'design' | 'lectures' | 'operations' | 'funds';
 
 export type Team = {
   id: TeamId;
@@ -21,7 +21,7 @@ export type Team = {
   /** One line on what the team does. */
   line: string;
   /** Which roles on the /help questionnaire belong to this team. */
-  hires?: 'Content' | 'Seminars' | 'Tutoring' | 'Media' | 'Outreach';
+  hires?: 'Content' | 'Tutoring' | 'Design' | 'Lectures';
   /** Gets the full-width row above the other teams. Keep it on one team, listed first. */
   featured?: boolean;
 };
@@ -30,11 +30,11 @@ export type Team = {
 export const teams: Team[] = [
   { id: 'mcatalyst', name: 'MCatalyst', line: 'Builds our free MCAT study app. They write the practice questions, explanations and figures, and check each one before students see it.', hires: 'Content', featured: true },
   { id: 'peer-mentors', name: 'Peer Mentors', line: 'Coaches students one-on-one on study plans, resources and practice tests. Also runs our MCAT registration scholarship and supports the students who receive it.', hires: 'Tutoring' },
-  { id: 'seminars', name: 'Seminars', line: 'Plans our lectures and teaches MCAT content live.', hires: 'Seminars' },
+  // DRAFT lines for Design & Social and Lectures & Video: rewrite in your own words.
+  { id: 'design', name: 'Design & Social', line: 'Designs our posters, stickers and posts, runs our social media and short videos, and reaches out to other clubs.', hires: 'Design' },
+  { id: 'lectures', name: 'Lectures & Video', line: 'Teaches MCAT content live and makes our YouTube videos.', hires: 'Lectures' },
   { id: 'operations', name: 'Operations', line: 'Keeps the club organized, from meeting notes to weekly updates.' },
   { id: 'funds', name: 'Funds', line: 'Handles our grants, budget and donations.' },
-  { id: 'media', name: 'Media', line: 'Makes our videos, graphics and stickers.', hires: 'Media' },
-  { id: 'outreach', name: 'Outreach', line: 'Runs our social media and gets the word out on campus.', hires: 'Outreach' },
 ];
 
 export type Member = {
@@ -60,7 +60,7 @@ export const leadership: Member[] = [
     name: 'Nikhil Kumar',
     role: 'President & Founder',
     exec: true,
-    also: ['seminars'],
+    also: ['lectures'],
     year: 'Junior',
     majors: 'Biochemistry & Pure Mathematics',
     minors: 'Italian',
@@ -75,7 +75,7 @@ export const leadership: Member[] = [
     exec: true,
     team: 'mcatalyst',
     lead: true,
-    also: ['seminars'],
+    also: ['lectures'],
     year: 'Senior',
     majors: 'Biochemistry, Biology, Neuroscience & Music',
     minors: 'Mathematics',
@@ -87,7 +87,7 @@ export const leadership: Member[] = [
     id: 'lee-dix',
     name: 'Lee Dix',
     role: 'Officer',
-    team: 'seminars',
+    team: 'lectures',
     lead: true,
     year: 'Senior',
     majors: 'Biochemistry & Spanish',

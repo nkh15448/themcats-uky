@@ -16,10 +16,13 @@ export type Question = {
   showIf?: { id: string; is: string };
 };
 
+type Team = 'Design' | 'Lectures' | 'Tutoring' | 'Content';
+
 export type Role = {
   id: string;
   name: string;
-  team: 'Outreach' | 'Media' | 'Tutoring' | 'Seminars' | 'Content';
+  /** A role shared by two teams lists both, and shows under each on the Team page. */
+  team: Team | Team[];
   /** One line for the list of roles. */
   line: string;
   group: 'open' | 'science' | 'mcat';
@@ -150,21 +153,21 @@ export const roles: Role[] = [
   {
     id: 'outreach',
     name: 'Social media and outreach',
-    team: 'Outreach',
+    team: 'Design',
     line: 'Run our social media and get people talking about us.',
     group: 'open',
     hook: 'Be the voice of the whole club.',
     about: 'Our (currently non-existent) Instagram is wide open. You’d decide what we post, how we sound and how we show up for the thousands of students on campus who haven’t heard of us yet. You’d also be getting us in the room with other clubs, departments, advisors and more. A lot of what we do next could start with a conversation you had.',
     gets: ['An account you can say you helped grow from the early days', 'Lots of creative freedom and a portfolio to show for it', 'Connections with faculty, campus leaders and professionals', 'Practice pitching and building relationships, which pays off in any career', 'An officer title and service hours'],
     yours: 'Want to start a series? Put students on camera? Or try something nobody here has done? Go for it. We are open to new creative ideas!! Who we reach out to and what we build together is up to you.',
-    expect: ['Keep our accounts active and our members in the loop', 'Advertise our club to new audiences', 'Work with the rest of Outreach on what’s coming up', 'About 2 to 3 hours a week'],
+    expect: ['Keep our accounts active and our members in the loop', 'Advertise our club to new audiences', 'Work with the rest of the Design & Social team on what’s coming up', 'About 2 to 3 hours a week'],
     parts: { id: 'outreach-parts', type: 'multi', q: 'Which parts do you want to do?', help: 'Pick one or both.', options: ['Social media', 'Speaking about the club and networking'] },
     questions: [{ id: 'social-link', type: 'url', q: 'Got a social media account we can look at?', help: 'Yours or one you’ve run. Think of it as a portfolio.', placeholder: 'Paste a link', optional: true, showIf: { id: 'outreach-parts', is: 'Social media' } }],
   },
   {
     id: 'video',
     name: 'Video creator',
-    team: 'Media',
+    team: ['Lectures', 'Design'],
     line: 'Write, shoot and edit our videos.',
     group: 'open',
     hook: 'Make our videos, start to finish.',
@@ -173,12 +176,13 @@ export const roles: Role[] = [
     yours: 'Once you’ve got the lectures down, help us with making shorts, explainers, whatever you can dream up. If you think we should be making it, pitch it and shoot it.',
     expect: ['Help plan video ideas', 'Do the parts you sign up for well and on time', 'Turn each recording around within about 1-2 weeks', 'Keep up with the seminar schedule', 'About 3 to 5 hours a week'],
     parts: { id: 'video-parts', type: 'multi', q: 'Which parts do you want to do?', help: 'All three would be amazing, but one is fine too.', options: ['Writing', 'Shooting', 'Editing'] },
-    questions: [portfolio],
+    // DRAFT question: rewrite in your own words.
+    questions: [{ id: 'video-kind', type: 'multi', q: 'What do you want to make?', help: 'Pick one or both.', options: ['Longer videos for YouTube', 'Short videos for Instagram'] }, portfolio],
   },
   {
     id: 'design',
     name: 'Graphics designer',
-    team: 'Media',
+    team: 'Design',
     line: 'Design everything people see from us.',
     group: 'open',
     hook: 'Give us our look.',
@@ -219,7 +223,7 @@ export const roles: Role[] = [
   {
     id: 'lecturer',
     name: 'Seminar lecturer',
-    team: 'Seminars',
+    team: 'Lectures',
     line: 'Our hardest job and one of the most rewarding.',
     group: 'mcat',
     hook: 'Stand up and teach a room.',

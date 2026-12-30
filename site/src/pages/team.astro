@@ -42,15 +42,15 @@ if (demo) {
     fake('Alex Example', 'mcatalyst', { year: 'Junior', majors: 'Chemistry' }),
     fake('Robin Example', 'mcatalyst'),
     fake('Jesse Example', 'mcatalyst', { year: 'Senior', majors: 'Physics & Mathematics' }),
-    fake('Jordan Example', 'seminars', { year: 'Senior', majors: 'Neuroscience' }),
-    fake('Riley Example', 'seminars', { year: 'Junior', majors: 'Chemistry & Spanish' }),
-    fake('Sam Example', 'seminars'),
+    fake('Jordan Example', 'lectures', { year: 'Senior', majors: 'Neuroscience' }),
+    fake('Riley Example', 'lectures', { year: 'Junior', majors: 'Chemistry & Spanish' }),
+    fake('Sam Example', 'lectures'),
     fake('Avery Example', 'peer-mentors', { year: 'Senior', majors: 'Biochemistry' }),
     fake('Morgan Example', 'peer-mentors', { year: 'Junior', majors: 'Psychology' }),
     fake('Quinn Example', 'peer-mentors'),
     fake('Taylor Example', 'peer-mentors', { year: 'Senior', majors: 'Physics' }),
-    fake('Casey Example', 'media', { lead: true, year: 'Junior', majors: 'Digital Media & Design' }),
-    fake('Drew Example', 'media', { year: 'Freshman', majors: 'Film' }),
+    fake('Casey Example', 'design', { lead: true, year: 'Junior', majors: 'Digital Media & Design' }),
+    fake('Drew Example', 'design', { year: 'Freshman', majors: 'Film' }),
     fake('Jamie Example', 'operations', { year: 'Freshman', majors: 'Undecided' }),
   ];
 }
@@ -68,7 +68,7 @@ const byTeam = teams.map((t, i) => {
     members: on.filter((p) => !p.lead),
     size: on.length,
     also: people.filter((p) => p.also?.includes(t.id)),
-    roles: t.hires ? hiringRoles.filter((r) => r.team === t.hires) : [],
+    roles: t.hires ? hiringRoles.filter((r) => [r.team].flat().includes(t.hires!)) : [],
   };
 });
 // Officers who aren't on a team yet.
@@ -287,7 +287,7 @@ const moreRows = (p: Person) =>
         <ul class="roles">
           {hiringRoles.map((r) => (
             <li>
-              <span class="role-top"><span class="role-name">{r.name}</span><span class="role-team mono">{teams.find((t) => t.hires === r.team)?.name}</span></span>
+              <span class="role-top"><span class="role-name">{r.name}</span><span class="role-team mono">{teams.filter((t) => t.hires && [r.team].flat().includes(t.hires)).map((t) => t.name).join(' · ')}</span></span>
               <span class="role-body">{r.line}</span>
             </li>
           ))}
